@@ -1,7 +1,7 @@
 // Always tries the internet first. The saved copy is only for when you are offline.
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open('ai-news').then(cache => cache.addAll(['./', 'style.css', 'app.js', 'advice.js', 'news.json', 'font.woff2', 'icon.svg'])));
+  e.waitUntil(caches.open('ai-news').then(cache => cache.addAll(['./', 'style.css', 'app.js', 'advice.js', 'sound.js', 'news.json', 'font.woff2', 'icon.svg'])));
 });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {

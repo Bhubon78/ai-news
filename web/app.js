@@ -1,4 +1,5 @@
 import {advise} from './advice.js';
+import {play} from './sound.js';
 
 const $ = id => document.getElementById(id);
 const DAY = 864e5, PAGE = 30;
@@ -22,7 +23,7 @@ function stored(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch { return {}; }
 }
-let saved = stored('saved'), ticks = stored('ticks');
+let saved = stored('saved'), ticks = stored('ticks'), sound = stored('sound').on === true;
 
 // Text always goes in as text, never as HTML, because it comes from other sites.
 function el(tag, props = {}, ...children) {
@@ -170,7 +171,7 @@ async function load() {
     if (!response.ok) throw new Error(response.status);
     const latest = await response.json(), changed = latest.updated !== news.updated;
     news = latest;
-    $('updated').textContent = `Updated ${ago(news.updated).toLowerCase()} from ${news.feeds - news.failed.length} sources`;
+    $('updated').textContent = `Updated ${ago(news.updated).toLowerCase()}, ${news.feeds - news.failed.length} sources`;
     if (changed) render();
   } catch {
     $('updated').textContent = 'Could not refresh';
@@ -179,6 +180,23 @@ async function load() {
   $('refresh').classList.remove('busy');
 }
 $('refresh').onclick = load;
+function showSound() {
+  $('sound').setAttribute('aria-pressed', sound);
+}
+$('sound').onclick = () => {
+  sound = !sound;
+  stored('sound', {on: sound});
+  showSound();
+  if (sound) play('welcome');
+};
+showSound();
+// Each sound comes from the side of the screen that was touched.
+document.addEventListener('click', e => {
+  const target = e.target.closest('button, input[type=checkbox]');
+  if (!sound || !target || target.id === 'sound') return;
+  const box = target.getBoundingClientRect(), x = (box.left + box.width / 2) / innerWidth * 2 - 1;
+  play(target.matches('.story') ? 'open' : target.checked ? 'done' : 'tap', x);
+}, true);
 $('query').oninput = () => { state.limit = PAGE; render(); };
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
 document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { Object.assign(state, {days: +b.dataset.days, limit: PAGE}); render(); });
