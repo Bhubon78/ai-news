@@ -9,9 +9,9 @@ enum Topic: String, CaseIterable, Identifiable {
 
     var points: Int {
         switch self {
-        case .connectors: 25
-        case .earning, .productivity: 20
-        case .general: 5
+        case .connectors: 40
+        case .earning, .productivity: 30
+        case .general: 0
         }
     }
 
@@ -28,8 +28,8 @@ enum Topic: String, CaseIterable, Identifiable {
     private var keywords: [String] {
         switch self {
         case .earning: ["make money", "making money", "earn", "side hustle", "side hustles", "passive income", "extra income", "freelance", "freelancer", "freelancers", "freelancing", "monetise", "monetize"]
-        case .connectors: ["connector", "connectors", "plugin", "plugins", "plug in", "plug ins", "mcp", "integration", "integrations", "extension", "extensions"]
-        case .productivity: ["productivity", "productive", "workflow", "workflows", "automate", "automates", "automation", "assistant", "agent", "agents", "save time", "app", "apps", "tool", "tools"]
+        case .connectors: ["connector", "connectors", "plugin", "plugins", "plug in", "plug ins", "mcp", "integration", "integrations", "extension", "extensions", "works with"]
+        case .productivity: ["productivity", "productive", "workflow", "workflows", "automate", "automates", "automation", "assistant", "save time", "app", "apps", "tool", "tools"]
         case .general: []
         }
     }
@@ -114,7 +114,7 @@ func rank(_ articles: [Article], now: Date = .now) -> [Story] {
         let lead = group.articles[0]
         let others = Set(group.articles.map(\.source)).subtracting([lead.source])
         let age = max(0, now.timeIntervalSince(lead.date))
-        return Story(article: lead, topic: .of(lead), alsoAt: others.sorted(), freshness: Int((25 * (1 - age / week)).rounded()))
+        return Story(article: lead, topic: .of(lead), alsoAt: others.sorted(), freshness: Int((20 * (1 - age / week)).rounded()))
     }
     .sorted { ($0.score, $0.article.date) > ($1.score, $1.article.date) }
 }

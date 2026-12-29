@@ -119,9 +119,9 @@ struct StoryDetail: View {
                 }
             }
             Section("Why it scored \(story.score) out of 100") {
-                ScoreBar(name: "Source", detail: story.article.trust.label, points: story.article.trust.rawValue, max: 40)
-                ScoreBar(name: "Freshness", detail: story.article.date.formatted(date: .abbreviated, time: .shortened), points: story.freshness, max: 25)
-                ScoreBar(name: "Topic", detail: story.topic.rawValue, points: story.topic.points, max: 25)
+                ScoreBar(name: "Source", detail: story.article.trust.label, points: story.article.trust.rawValue, max: 30)
+                ScoreBar(name: "Freshness", detail: story.article.date.formatted(date: .abbreviated, time: .shortened), points: story.freshness, max: 20)
+                ScoreBar(name: "Topic", detail: story.topic.rawValue, points: story.topic.points, max: 40)
                 ScoreBar(name: "Other reports", detail: story.alsoAt.isEmpty ? "No similar story found" : "Similar story at " + story.alsoAt.joined(separator: ", "), points: story.confirmation, max: 10)
             }
             Section("What to do next") {

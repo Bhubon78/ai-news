@@ -4,9 +4,9 @@ An iPhone and Mac app that collects AI news from free feeds, ranks it, shows why
 
 | Score part | Points |
 |---|---|
-| Source (official 40, news site 30, unrated 10) | 40 |
-| Freshness | 25 |
-| Topic (plugins and connectors 25, earning or productivity 20, other 5) | 25 |
+| Topic (plugins and connectors 40, earning or productivity 30, other 0) | 40 |
+| Source (official 30, news site 20, unrated 5) | 30 |
+| Freshness | 20 |
 | Similar story at another site | 10 |
 
 A high score does not prove a story is true. Money claims are always marked "unproven".

@@ -1,7 +1,7 @@
 import Foundation
 
 enum Trust: Int, Comparable {
-    case unrated = 10, press = 30, official = 40
+    case unrated = 5, press = 20, official = 30
     static func < (a: Trust, b: Trust) -> Bool { a.rawValue < b.rawValue }
 
     var label: String {
