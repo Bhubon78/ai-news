@@ -8,22 +8,29 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import quote
 
 OFFICIAL, PRESS, UNRATED = 30, 20, 5
-SEARCH = "https://news.google.com/rss/search?hl=en-GB&gl=GB&ceid=GB:en&q="
+# The last value is True for sites that also cover other subjects: only their AI stories are kept.
 FEEDS = [
-    ("OpenAI", "https://openai.com/news/rss.xml", OFFICIAL),
-    ("Google DeepMind", "https://deepmind.google/blog/rss.xml", OFFICIAL),
-    ("Google AI", "https://blog.google/innovation-and-ai/technology/ai/rss/", OFFICIAL),
-    ("Hugging Face", "https://huggingface.co/blog/feed.xml", OFFICIAL),
+    ("OpenAI", "https://openai.com/news/rss.xml", OFFICIAL, False),
+    ("Google DeepMind", "https://deepmind.google/blog/rss.xml", OFFICIAL, False),
+    ("Google AI", "https://blog.google/innovation-and-ai/technology/ai/rss/", OFFICIAL, False),
+    ("Hugging Face", "https://huggingface.co/blog/feed.xml", OFFICIAL, False),
     # Anthropic has no feed of its own. The Alan Turing Institute publishes this copy.
-    ("Anthropic", "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/anthropic-news.xml", OFFICIAL),
-    ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/", PRESS),
-    ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", PRESS),
-    ("Ars Technica", "https://arstechnica.com/ai/feed", PRESS),
-    ("Search: connectors", SEARCH + quote("(Claude OR ChatGPT OR Gemini) (connector OR plugin OR MCP) when:7d"), UNRATED),
-    ("Search: earning", SEARCH + quote('AI ("make money" OR "side hustle" OR freelance) when:7d'), UNRATED),
+    ("Anthropic", "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/anthropic-news.xml", OFFICIAL, False),
+    ("MCP Blog", "https://blog.modelcontextprotocol.io/index.xml", OFFICIAL, False),
+    ("GitHub Changelog", "https://github.blog/changelog/feed/", OFFICIAL, True),
+    ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/", PRESS, False),
+    ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", PRESS, False),
+    ("Ars Technica", "https://arstechnica.com/ai/feed", PRESS, False),
+    ("ZDNET", "https://www.zdnet.com/topic/artificial-intelligence/rss.xml", PRESS, False),
+    ("MakeUseOf", "https://www.makeuseof.com/feed/", PRESS, True),
+    ("Zapier", "https://zapier.com/blog/feeds/latest/", UNRATED, True),
+    ("TestingCatalog", "https://www.testingcatalog.com/rss/", UNRATED, False),
+    ("Geeky Gadgets", "https://www.geeky-gadgets.com/feed/", UNRATED, True),
+    ("DEV: MCP", "https://dev.to/feed/tag/mcp", UNRATED, True),
+    ("DEV: side hustle", "https://dev.to/feed/tag/sidehustle", UNRATED, True),
+    ("DEV: freelance", "https://dev.to/feed/tag/freelance", UNRATED, True),
 ]
 # Checked in this order, so every money claim gets its warning.
 TOPICS = [
@@ -53,7 +60,7 @@ def parse_date(text):
     return date if date.tzinfo else date.replace(tzinfo=timezone.utc)
 
 
-def parse(data, name, trust):
+def parse(data, name, trust, broad=False):
     articles = []
     for item in ET.fromstring(data).iter():
         if item.tag.split("}")[-1] not in ("item", "entry"):
@@ -73,22 +80,19 @@ def parse(data, name, trust):
             continue
         if not title or not re.match(r"https?://", link):
             continue
-        source, summary = name, plain(field.get("description") or field.get("summary") or field.get("content"))
-        if name.startswith("Search:"):
-            source, summary = plain(field.get("source")) or "Unknown site", ""
-            title = title.removesuffix(f" - {source}")
-            if not AI_NAME.search(title):
-                continue
-        articles.append({"title": title, "summary": summary[:400], "link": link, "date": date, "source": source, "trust": trust})
+        summary = plain(field.get("description") or field.get("summary") or field.get("content"))[:400]
+        if broad and not AI_NAME.search(f"{title} {summary}"):
+            continue
+        articles.append({"title": title, "summary": summary, "link": link, "date": date, "source": name, "trust": trust})
     return articles
 
 
 def load(feed):
-    name, url, trust = feed
+    name, url, trust, broad = feed
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "AINews/1.0"})
         with urllib.request.urlopen(request, timeout=30) as response:
-            return name, parse(response.read(), name, trust)
+            return name, parse(response.read(), name, trust, broad)
     except Exception as error:  # one broken feed must not stop the others
         print(f"FAILED {name}: {error}")
         return name, None
@@ -129,9 +133,9 @@ def rank(articles, now):
 
 def test():
     now = datetime(2026, 12, 28, 10, tzinfo=timezone.utc)
-    item = "<item><title>{}</title><link>{}</link><pubDate>Mon, 28 Dec 2026 09:00:00 GMT</pubDate><source>{}</source></item>"
-    rss = "<rss><channel>" + item.format("Claude &amp;#8217;connector - BBC", "https://a.com/1", "BBC") + item.format("AI trick", "javascript:alert(1)", "X") + item.format("How Robinhood makes money", "https://a.com/2", "X") + "</channel></rss>"
-    assert [(a["title"], a["source"]) for a in parse(rss, "Search: x", UNRATED)] == [("Claude \u2019connector", "BBC")]
+    item = "<item><title>{}</title><link>{}</link><pubDate>Mon, 28 Dec 2026 09:00:00 GMT</pubDate></item>"
+    rss = "<rss><channel>" + item.format("Claude &amp;#8217;connector", "https://a.com/1") + item.format("AI trick", "javascript:alert(1)") + item.format("How Robinhood makes money", "https://a.com/2") + "</channel></rss>"
+    assert [a["title"] for a in parse(rss, "x", UNRATED, broad=True)] == ["Claude \u2019connector"]
     atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html">Hi &lt;b&gt;there&lt;/b&gt;</title><link href="https://b.com"/><published>2026-12-28T09:00:00Z</published></entry></feed>'
     assert parse(atom, "V", PRESS)[0]["title"] == "Hi there"
 
@@ -153,7 +157,7 @@ def main(output):
     if not stories:
         sys.exit("No stories loaded, so the published page is left as it is.")
     with open(output, "w") as file:
-        json.dump({"updated": now.isoformat(), "failed": [n for n, a in results if a is None], "stories": stories[:200]}, file)
+        json.dump({"updated": now.isoformat(), "failed": [n for n, a in results if a is None], "feeds": len(FEEDS), "stories": stories[:200]}, file)
     print({n: a and len(a) for n, a in results})
     for story in stories[:40]:
         print("STORY", json.dumps(story))
