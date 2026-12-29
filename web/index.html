@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>AI News</title>
+<meta name="description" content="Ranked AI news about plugins, connectors, productivity and earning, with reasons and next steps.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F1F4FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1430" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AI News">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Schibsted;src:url(font.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--ground:#F1F4FA;--sheet:#fff;--ink:#10204A;--quiet:#56628A;--line:#D5DCEC;--blue:#1D45E8;--track:#DCE3F2;
+ --topic:#1D45E8;--source:#0A9384;--fresh:#F0A000;--reports:#B044CF;--warn:#8A4B00;--warn-bg:#FFEBC7}
+@media (prefers-color-scheme:dark){:root{--ground:#0B1430;--sheet:#132046;--ink:#EDF1FF;--quiet:#A3B0D8;--line:#26355F;--blue:#8FA8FF;--track:#26355F;
+ --topic:#7F9BFF;--source:#35C7B5;--fresh:#FFBE3D;--reports:#D88AF0;--warn:#FFD58A;--warn-bg:#3D2E12}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ground);color:var(--ink);font:400 1rem/1.45 Schibsted,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:44rem;margin:auto;padding:calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 6.5rem)}
+
+.top{display:flex;align-items:center;gap:.75rem}
+.top img{width:44px;height:44px;border-radius:12px}
+h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.top p{color:var(--quiet);font-size:.875rem}
+.refresh{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.busy svg{animation:spin .8s linear infinite}@keyframes spin{to{rotate:1turn}}
+.period{display:flex;gap:1.5rem;margin:1.25rem 0 1rem}
+.period button{min-height:44px;padding:0;color:var(--quiet);font-weight:600;border-bottom:3px solid transparent}
+.period [aria-pressed=true]{color:var(--ink);border-color:var(--blue)}
+
+.story{display:block;width:100%;text-align:left;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.story h2{font-size:1.125rem;font-weight:700;line-height:1.28;letter-spacing:-.01em;text-wrap:pretty;overflow-wrap:anywhere}
+.by{display:flex;justify-content:space-between;gap:1rem;color:var(--quiet);font-size:.875rem;margin-bottom:.3rem}
+.by b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.by span{flex:none}
+.why{display:flex;align-items:center;gap:.75rem;margin-top:.7rem;font-size:.875rem;color:var(--quiet)}
+.why strong{font-size:1.0625rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.strip{flex:0 0 38%;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--track)}
+.strip i{box-shadow:inset -1.5px 0 var(--ground)}
+.p0{background:var(--topic)}.p1{background:var(--source)}.p2{background:var(--fresh)}.p3{background:var(--reports)}
+.money{color:var(--warn);font-weight:600}
+.lead{background:#1D45E8;color:#fff;border:0;border-radius:22px 22px 22px 4px;padding:1.35rem 1.25rem 1.25rem;margin-bottom:.4rem}
+.lead h2{font-size:clamp(1.65rem,7.4vw,2.35rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;margin:.5rem 0 1.1rem}
+.lead .by,.lead .why,.lead strong,.lead .money{color:#fff}
+.lead .strip{background:#ffffff38}.lead .strip i{box-shadow:inset -1.5px 0 #1D45E8}
+.lead .p0{background:#fff}.lead .p1{background:#5BE3D2}.lead .p2{background:#FFC24A}.lead .p3{background:#F0B0FF}
+.note{padding:3rem 0;color:var(--quiet);text-align:center;text-wrap:balance}
+.note button{display:block;margin:1rem auto 0;min-height:44px;padding:0 1.25rem;border-radius:22px;background:#1D45E8;color:#fff;font-weight:700}
+
+nav{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:1px solid var(--line);padding:.35rem max(.5rem,calc(50vw - 22rem)) calc(env(safe-area-inset-bottom) + .35rem);display:flex}
+nav button{flex:1;min-height:52px;padding:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:.75rem;font-weight:600;color:var(--quiet)}
+nav [aria-pressed=true]{color:var(--blue)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+dialog{border:0;padding:0;color:var(--ink);background:var(--sheet);width:100%;max-width:none;max-height:none;height:92dvh;margin:auto 0 0;border-radius:22px 22px 0 0;overscroll-behavior:contain}
+dialog::backdrop{background:#060C20a6}
+dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{translate:0 100%}}
+body:has(dialog[open]){overflow:hidden}
+.bar{position:sticky;top:0;background:var(--sheet);display:flex;justify-content:flex-end;padding:.5rem .75rem 0}
+.bar button{width:44px;height:44px;display:grid;place-items:center}
+.body{padding:0 1.25rem 2rem}
+.body>h2{font-size:1.65rem;font-weight:800;line-height:1.14;letter-spacing:-.025em;margin:.35rem 0 .8rem;overflow-wrap:anywhere}
+.body h3{font-size:1.125rem;font-weight:800;margin:1.9rem 0 .8rem}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:.8rem 1rem;margin-top:1rem;font-weight:600}
+.body .strip{height:16px;border-radius:8px;margin-bottom:.5rem}.body .strip i{box-shadow:inset -2px 0 var(--sheet)}
+dl div{display:grid;grid-template-columns:12px 1fr auto;column-gap:.7rem;align-items:baseline;padding:.6rem 0;border-bottom:1px solid var(--line)}
+dl i{width:12px;height:12px;border-radius:4px}dt{font-weight:700}
+dd{color:var(--quiet);font-size:.9375rem;grid-column:2}dd.n{grid-area:1/3;color:var(--ink);font-variant-numeric:tabular-nums}
+ol{padding:0;list-style:none;counter-reset:s}
+ol li{counter-increment:s;position:relative;padding:0 0 1.1rem 2.75rem}
+ol li::before{content:counter(s);position:absolute;left:0;top:-.15rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--track);font-weight:800;font-size:.9rem;display:grid;place-items:center}
+.go{position:sticky;bottom:0;background:var(--sheet);padding:.75rem 1.25rem calc(env(safe-area-inset-bottom) + .9rem);border-top:1px solid var(--line)}
+.go a{display:grid;place-items:center;min-height:52px;padding:.5rem 1rem;border-radius:26px;background:#1D45E8;color:#fff;font-weight:700;text-decoration:none;text-align:center}
+@media (min-width:48rem){dialog{width:30rem;height:100dvh;margin:0 0 0 auto;border-radius:22px 0 0 22px}@keyframes up{from{translate:100% 0}}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="icon.svg" alt="">
+    <div><h1>AI News</h1><p id="updated" role="status">Loading stories</p></div>
+    <button class="refresh" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+  </header>
+  <div class="period" role="group" aria-label="Period">
+    <button data-days="1" aria-pressed="true">Last 24 hours</button>
+    <button data-days="7" aria-pressed="false">Last 7 days</button>
+  </div>
+  <main id="list"></main>
+</div>
+<nav aria-label="Topics">
+  <button data-topic="" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Top</button>
+  <button data-topic="connectors" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Connectors</button>
+  <button data-topic="earning" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 7a4 4 0 0 0-8 0v6c0 3-1 5-3 7h12M6 13h8"/></svg>Earning</button>
+  <button data-topic="productivity" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Productivity</button>
+</nav>
+<dialog id="sheet" aria-labelledby="headline">
+  <div class="bar"><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="body" id="detail"></div>
+  <div class="go"><a id="read" target="_blank" rel="noopener noreferrer"></a></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const DAY = 864e5, PARTS = ['Topic', 'Source', 'Freshness', 'Other reports'], MAX = [40, 30, 20, 10];
+const TOPIC = {connectors: 'Plugins and connectors', earning: 'Earning', productivity: 'Productivity', general: 'General AI news'};
+const TRUST = {30: 'Official company source', 20: 'Known tech news site', 5: 'Site not rated, so check it yourself'};
+const STEPS = {
+  connectors: ['Open the story. Check that it is available now, in your country and on your plan.', 'Look for Connectors, Plugins or Integrations in that AI app\u2019s settings.', 'Connect one account only, with the least access it offers.', 'Try one small task. Example: \u201cSummarise today\u2019s unread emails.\u201d', 'Keep it if it saved you time. If not, disconnect it.'],
+  earning: ['Open the story. Find out who pays, and what proof is shown.', 'Write down every cost: tools, fees and your time.', 'Do not pay upfront for a course or a \u201cguaranteed\u201d income.', 'Test it small. Example: offer one simple service to one customer.', 'Continue only if you earn more than it costs in money and time.'],
+  productivity: ['Open the story. Pick one task it could make faster for you.', 'Check the price, and whether there is a free version.', 'Time yourself doing that task the normal way.', 'Do it again with the tool, using nothing private.', 'Keep the tool only if it was faster and the result was right.'],
+  general: ['Open the story and read the main point.', 'Ask: does this change a tool I already use?', 'If yes, try the change once. If no, move on.'],
+};
+let news = {stories: []}, days = 1, topic = '';
+
+// Text always goes in as text, never as HTML, because it comes from other sites.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function ago(date) {
+  const minutes = Math.max(1, Math.round((Date.now() - new Date(date)) / 6e4));
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} hr ago`;
+  const n = Math.floor(minutes / 1440);
+  return n === 1 ? 'Yesterday' : `${n} days ago`;
+}
+function strip(story) {
+  const bar = el('div', {className: 'strip', ariaHidden: 'true'});
+  story.parts.forEach((points, i) => { if (points) { const s = el('i', {className: 'p' + i}); s.style.width = points + '%'; bar.append(s); } });
+  return bar;
+}
+const byline = s => el('div', {className: 'by'}, el('b', {}, s.source), el('span', {}, ago(s.date)));
+function verdict(s) {
+  if (s.topic === 'earning') return el('span', {className: 'money'}, 'Unproven claim');
+  return el('span', {}, s.parts[1] === 30 ? 'Official' : s.also.length ? `${s.also.length + 1} sites` : 'One source');
+}
+function row(story, lead) {
+  const score = el('strong', {}, String(story.score));
+  score.setAttribute('aria-label', `Score ${story.score} out of 100`);
+  const button = el('button', {className: 'story' + (lead ? ' lead' : ''), onclick: () => open(story)},
+    byline(story), el('h2', {}, story.title), el('div', {className: 'why'}, score, strip(story), verdict(story)));
+  return button;
+}
+function render() {
+  const cutoff = Date.now() - days * DAY;
+  const shown = news.stories.filter(s => (!topic || s.topic === topic) && new Date(s.date) > cutoff);
+  document.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === days));
+  document.querySelectorAll('[data-topic]').forEach(b => b.setAttribute('aria-pressed', b.dataset.topic === topic));
+  $('list').replaceChildren(...shown.map((s, i) => row(s, i === 0)));
+  if (shown.length || !news.updated) return;
+  const note = el('div', {className: 'note'}, days === 1 ? 'No stories on this topic in the last 24 hours.' : 'No stories on this topic this week.');
+  if (days === 1) note.append(el('button', {onclick: () => { days = 7; render(); }}, 'Show last 7 days'));
+  $('list').append(note);
+}
+function open(story) {
+  const details = [TOPIC[story.topic], TRUST[story.parts[1]], new Date(story.date).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}),
+    story.also.length ? 'Similar story at ' + story.also.join(', ') : 'No similar story found'];
+  $('detail').replaceChildren(byline(story), el('h2', {id: 'headline'}, story.title));
+  if (story.summary) $('detail').append(el('p', {}, story.summary));
+  if (story.topic === 'earning') $('detail').append(el('p', {className: 'warn'}, 'This money claim is unproven. The app cannot check whether you would earn anything.'));
+  $('detail').append(el('h3', {}, `Why it scored ${story.score} out of 100`), strip(story),
+    el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('i', {className: 'p' + i}), el('dt', {}, name), el('dd', {}, details[i]), el('dd', {className: 'n'}, `${story.parts[i]} of ${MAX[i]}`)))),
+    el('h3', {}, 'What to do next'), el('ol', {}, ...STEPS[story.topic].map(step => el('li', {}, step))));
+  $('read').href = story.link;
+  $('read').textContent = `Read at ${story.source}`;
+  history.pushState({sheet: true}, '');
+  $('sheet').showModal();
+  $('sheet').scrollTop = 0;
+}
+// Closing always goes through history, so the iPhone back swipe closes the story too.
+$('close').onclick = () => history.back();
+$('sheet').oncancel = e => { e.preventDefault(); history.back(); };
+$('sheet').onclick = e => { if (e.target === $('sheet')) history.back(); };
+addEventListener('popstate', () => $('sheet').close());
+if (history.state?.sheet) history.replaceState(null, '');
+
+async function load() {
+  $('refresh').classList.add('busy');
+  try {
+    const response = await fetch('news.json', {cache: 'no-cache'});
+    if (!response.ok) throw new Error(response.status);
+    news = await response.json();
+    $('updated').textContent = `Updated ${ago(news.updated).toLowerCase()}` + (news.failed.length ? `. ${news.failed.length} of ${news.feeds} feeds missing` : '');
+    render();
+  } catch {
+    $('updated').textContent = 'Could not refresh';
+    if (!news.updated) $('list').replaceChildren(el('div', {className: 'note'}, 'Stories did not load. Check your internet connection.', el('button', {onclick: load}, 'Try again')));
+  }
+  $('refresh').classList.remove('busy');
+}
+$('refresh').onclick = load;
+document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { days = +b.dataset.days; render(); });
+document.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => { topic = b.dataset.topic; render(); scrollTo(0, 0); });
+// A Home Screen app stays open for days, so refresh when it comes back into view.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+navigator.serviceWorker?.register('sw.js');
+load();
+</script>
+</body>
+</html>
