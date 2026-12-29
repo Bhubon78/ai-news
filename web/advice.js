@@ -24,7 +24,7 @@ const USES = [
 const OTHER = {name: 'General AI', news: true, who: 'Anyone who wants to stay up to date with AI', why: 'It helps you know what is changing.', can: ['Read the main point', 'Decide whether it affects a tool you use', 'Save it for later'], prompt: 'Explain this story in simple words.', risk: 'Early reports can be wrong or change.'};
 const PROBLEM = /\b(vulnerab\w*|flaws?|attacks?|breach\w*|malicious|hack\w*|fix|error|failed|cannot|not working|wrong|warns?|should never)\b/i;
 // Reports and opinions about AI, which are not something to set up.
-const REPORT = /\b(criticism|criticized|lured|fight|war|lawsuit|accus\w*|concerns?|faces|letters|opinion|apocalypse|fake|scandal|scams?|death|killed|police)\b/i;
+const REPORT = /\b(criticism|criticized|lured|fight|war|lawsuit|accus\w*|concerns?|faces|letters|partner\w*|partnership|teams across|opinion|apocalypse|fake|scandal|scams?|death|killed|police)\b/i;
 const NEW = /\b(introducing|introduces|launch\w*|new|now|adds?|gets?|lets you|how to|try|brings?|releases?|update[sd]?)\b/i;
 const EARLY = /\b(beta|preview|testing|early access|waitlist|coming soon)\b/i;
 const FREE = /\b(free|open[- ]source)\b/i;
@@ -35,8 +35,10 @@ export function advise(story) {
   const tool = TOOLS.map(t => ({t, at: text.search(t.match)})).filter(x => x.at >= 0).sort((a, b) => a.at - b.at)[0]?.t;
   const [, trust] = story.parts, sites = story.also.length + 1;
   const byTitle = USES.find(u => u.match.test(story.title));
-  const usable = !REPORT.test(story.title) && (story.topic === 'connectors' || story.topic === 'productivity' && !byTitle?.news && (NEW.test(story.title) || TOOLS.some(t => t.match.test(story.title))));
-  const kind = story.topic === 'earning' ? 'earning' : PROBLEM.test(story.title) ? 'problem' : usable ? story.topic : 'general';
+  const usable = !REPORT.test(story.title) && !byTitle?.news && (story.topic === 'connectors' || NEW.test(story.title) && Boolean(tool && tool.match.test(story.title)) || story.topic === 'productivity' && NEW.test(story.title));
+  const kind = story.topic === 'earning' ? 'earning' : PROBLEM.test(story.title) ? 'problem' : usable ? (story.topic === 'connectors' ? 'connectors' : 'productivity') : 'general';
+  // A story is shown only if a known source wrote it or another site reports the same thing.
+  const verified = trust >= 20 || sites > 1;
   // Summaries mention many subjects in passing, so they are used only when there is something to try.
   const use = byTitle ?? (usable ? USES.find(u => !u.news && u.match.test(story.summary)) : null) ?? OTHER;
   const ai = tool?.name ?? 'your AI app';
@@ -45,7 +47,7 @@ export function advise(story) {
     earning: ['Be careful', 'Money claims are unproven. Test small and pay nothing upfront.'],
     problem: ['Check first', 'This looks like a problem or a risk. See whether it affects you.'],
     general: ['Good to know', 'Background news. There may be nothing to set up.'],
-  }[kind] ?? (trust >= 20 ? ['Worth trying', 'It is on a topic you follow, from a source that is known.'] : ['Check first', 'It is on a topic you follow, but the source is not rated.']);
+  }[kind] ?? (verified ? ['Worth trying', 'It passed the source check and gives you something to try. The prompt checks price and country.'] : ['Check first', 'It is on a topic you follow, but the source is not rated.']);
 
   const overview = kind === 'earning'
     ? {who: 'People looking for extra income who can afford to test slowly', why: 'It may give you an idea, but only proof and real customers make it worth your time.', can: ['Learn what people really pay for', 'Offer one small, honest service', 'Build a sample you can show']}
@@ -99,5 +101,10 @@ export function advise(story) {
     ],
   };
   for (const key in swot) swot[key] = swot[key].filter(Boolean);
-  return {kind, use: use.name, verdict, overview, steps, swot};
+  const checks = [
+    trust === 30 ? `${story.source} is an official source.` : trust === 20 ? `${story.source} is an established publisher.` : `${story.source} is not a rated source.`,
+    sites > 1 ? `Also reported by ${story.also.join(', ')}.` : 'No other site in the app reports it yet, so the prompt asks Claude to find a second source.',
+    ...(story.page?.opened ? ['The page opened when the app checked it.'] : []),
+  ];
+  return {kind, verified, checks, task: use.prompt, use: use.name, verdict, overview, steps, swot};
 }
