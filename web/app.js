@@ -217,7 +217,7 @@ function openPath(path) {
   $('save').hidden = true;
   openSheet([cover(PATH_ART[path.id], path.id), el('h2', {id: 'headline'}, t(path.name)), el('p', {className: 'reason'}, t(path.offer) + t`.`)], {
     [t`7-day plan`]: () => stepsPanel({link: 'earn:' + path.id}, plan),
-    [t`Prompts`]: () => el('div', {className: 'overview'}, ...[...path.prompts, OFFER_PROMPT].map((goal, i) => part(`${t`${i + 1}`}. ${t(PROMPT_NAMES[i])}`, copyBox(buildPrompt(goal, ''))))),
+    [t`Prompts`]: () => el('div', {className: 'overview'}, part(t`New to Claude?`, el('p', {}, t`Make a free account first, then start a new chat and paste one prompt at a time. Use ${MODELS[1].name}.`), link([t`Open Claude`, 'https://claude.ai/new'], 'inline')), ...[...path.prompts, OFFER_PROMPT].map((goal, i) => part(`${t`${i + 1}`}. ${t(PROMPT_NAMES[i])}`, copyBox(buildPrompt(goal, ''))))),
     [t`Money and risk`]: () => el('div', {className: 'overview'}, part(t`Who pays?`, el('p', {}, t(path.buyers) + t`.`)),
       part(t`Is there demand?`, el('p', {}, t(path.demand) + ' ' + t`This covers paid work for US clients on one site. It does not show what you will earn.`), link([t`See the source`, SOURCE], 'inline')),
       part(t`What does it cost?`, el('p', {}, t(path.cost))), part(t`What can go wrong?`, el('p', {}, t(path.risk))),
@@ -294,6 +294,13 @@ $('motion').onclick = () => {
 showSwitches();
 const leaveIntro = view => { introSeen = true; stored('intro', {seen: true}); go(view); };
 $('start').onclick = () => leaveIntro('earn');
+$('share').onclick = async () => {
+  const url = 'https://bhubon78.github.io/ai-news/';
+  try {
+    if (navigator.share) await navigator.share({title: 'Own News', text: t`Free guides, checked AI news and ready prompts to earn with AI skills.`, url});
+    else { await navigator.clipboard.writeText(url); $('share').textContent = t`Link copied`; }
+  } catch {} // the person closed the share sheet
+};
 $('skip').onclick = () => leaveIntro('news');
 document.querySelectorAll('[data-language]').forEach(b => {
   b.setAttribute('aria-pressed', b.dataset.language === language);
