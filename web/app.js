@@ -1,5 +1,7 @@
 import {advise} from './advice.js';
 import {play} from './sound.js';
+import {MODELS, APPS, buildPrompt, claudeFor} from './claude.js';
+import {showDots} from './dots.js';
 
 const $ = id => document.getElementById(id);
 const DAY = 864e5, PAGE = 30;
@@ -7,7 +9,8 @@ const PARTS = ['Topic', 'Source', 'Freshness', 'Other reports'], MAX = [40, 30, 
 const TOPIC = {connectors: 'Plugins and connectors', earning: 'Earning', productivity: 'Productivity', general: 'General AI news'};
 const TRUST = {30: 'Official company source', 20: 'Known tech news site', 5: 'Site not rated, so check it yourself'};
 const SWOT = ['strengths', 'weaknesses', 'opportunities', 'threats'];
-const TITLES = {saved: 'Saved', settings: 'Settings'};
+const TITLES = {claude: 'Use it with Claude', saved: 'Saved', settings: 'Settings'};
+const PAGES = ['claude', 'settings']; // views that are not a list of stories
 const EMPTY = {
   news: ['No stories on this topic in this period.', 'Show the last 30 days', () => { state.days = 30; render(); }],
   search: ['No stories match. Try one word, such as \u201cGmail\u201d.'],
@@ -23,7 +26,7 @@ function stored(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch { return {}; }
 }
-let saved = stored('saved'), ticks = stored('ticks'), sound = stored('sound').on === true;
+let saved = stored('saved'), ticks = stored('ticks'), sound = stored('sound').on === true, motion = stored('motion').on !== false;
 
 // Text always goes in as text, never as HTML, because it comes from other sites.
 function el(tag, props = {}, ...children) {
@@ -68,20 +71,47 @@ function matches() {
 function press(selector, key, value) {
   document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === String(value)));
 }
+// On a phone two photo stories sit side by side, so each one waits for a partner. Stories without a photo take a full row.
+function arrange(stories) {
+  const [first, ...rest] = stories, placed = first ? [first] : [];
+  if (state.view !== 'news') return stories;
+  let waiting;
+  for (const story of rest) {
+    if (!story.image) placed.push(story);
+    else if (waiting) { placed.push(waiting, story); waiting = undefined; }
+    else waiting = story;
+  }
+  return waiting ? [...placed, waiting] : placed;
+}
+// A prompt or command in a box with a Copy button.
+function copyBox(text, label = 'Copy prompt') {
+  const box = el('pre', {}, text), button = el('button', {className: 'copy', onclick: async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(box);
+      button.textContent = 'Selected. Now tap Copy.';
+    }
+    setTimeout(() => { button.textContent = label; }, 2500);
+  }}, label);
+  button.setAttribute('aria-live', 'polite');
+  return el('div', {className: 'prompt'}, box, button);
+}
 function render() {
   press('[data-view]', 'view', state.view);
   press('[data-days]', 'days', state.days);
   press('[data-topic]', 'topic', state.topic);
-  const settings = state.view === 'settings';
+  const page = PAGES.includes(state.view);
   $('period').hidden = $('topics').hidden = state.view !== 'news';
   $('searchbox').hidden = state.view !== 'search';
-  $('settings').hidden = !settings;
-  $('list').hidden = $('status').hidden = settings;
+  PAGES.forEach(id => { $(id).hidden = id !== state.view; });
+  $('list').hidden = $('status').hidden = page;
   $('title').hidden = !($('title').textContent = TITLES[state.view] ?? '');
-  if (settings) return;
+  if (page) return;
   const found = matches(), shown = found.slice(0, state.limit);
   $('count').textContent = found.length ? `${found.length} ${found.length === 1 ? 'story' : 'stories'}` : '';
-  $('list').replaceChildren(...shown.map((s, i) => row(s, i === 0 && state.view === 'news')));
+  $('list').replaceChildren(...arrange(shown).map((s, i) => row(s, i === 0 && state.view === 'news')));
   if (found.length > shown.length) $('list').append(el('button', {className: 'more', onclick: () => { state.limit += PAGE; render(); }}, 'Show more stories'));
   if (!found.length && (news.updated || state.view === 'saved')) {
     const [text, action, onclick] = EMPTY[state.view];
@@ -95,6 +125,13 @@ function go(view) {
   if (view === 'search') $('query').focus();
 }
 
+function claudePanel(story, advice) {
+  const {model, reason, app, prompt} = claudeFor(story, advice);
+  return el('div', {className: 'overview'},
+    part('Model: ' + model.name, el('p', {}, reason)),
+    ...(app ? [part('Connect first: ' + app.name, el('p', {}, `In Claude, open Customize, then Connectors. Find ${app.name} and tap Connect. Do this once, before you paste the prompt.`), link(['Open Claude connectors', 'https://claude.ai/customize/connectors'], 'inline'))] : []),
+    part('Paste this prompt', copyBox(prompt), link(['Open Claude', 'https://claude.ai/new'], 'inline')));
+}
 function stepsPanel(story, steps) {
   const done = new Set(ticks[story.link]);
   const label = el('span'), bar = el('i');
@@ -111,13 +148,14 @@ function stepsPanel(story, steps) {
   })));
 }
 function open(story) {
-  const {verdict, overview, steps, swot} = advise(story);
+  const advice = advise(story), {verdict, overview, steps, swot} = advice;
   const details = [TOPIC[story.topic], TRUST[story.parts[1]], new Date(story.date).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}),
     story.also.length ? 'Similar story at ' + story.also.join(', ') : 'No similar story found'];
   const note = 'Written from set rules using the headline, summary and source. The app has not read the full story.';
   const panels = {
     Overview: () => el('div', {className: 'overview'}, part('Who is it for?', el('p', {}, overview.who + '.')), part('Why would you need it?', el('p', {}, overview.why)), part('What can you do with it?', list(overview.can)), el('p', {className: 'note'}, note)),
     Steps: () => stepsPanel(story, steps),
+    Claude: () => claudePanel(story, advice),
     SWOT: () => el('div', {}, el('div', {className: 'swot'}, ...SWOT.map(key => part(key[0].toUpperCase() + key.slice(1), ...swot[key].map(line => el('p', {}, line))))), el('p', {className: 'note'}, note)),
     Score: () => el('div', {className: 'score'}, el('p', {className: 'total'}, el('b', {}, String(story.score)), ' out of 100'),
       el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('dt', {}, name), el('dd', {className: 'points'}, `${story.parts[i]} of ${MAX[i]}`), el('dd', {}, details[i]), varied(el('i'), '--done', story.parts[i] / MAX[i])))),
@@ -177,16 +215,34 @@ async function load() {
   $('refresh').disabled = false;
 }
 $('refresh').onclick = load;
-function showSound() {
+function showSwitches() {
   $('sound').setAttribute('aria-checked', sound);
+  $('motion').setAttribute('aria-checked', motion);
+  showDots(motion);
 }
 $('sound').onclick = () => {
   sound = !sound;
   stored('sound', {on: sound});
-  showSound();
+  showSwitches();
   if (sound) play('welcome');
 };
-showSound();
+$('motion').onclick = () => {
+  motion = !motion;
+  stored('motion', {on: motion});
+  showSwitches();
+};
+showSwitches();
+
+function showBuilt() {
+  const model = MODELS[$('level').value];
+  $('built').replaceChildren(el('p', {className: 'pick'}, 'Use ', el('b', {}, model.name), ...($('app').value ? [' and connect ', el('b', {}, $('app').value), ' first'] : [])), copyBox(buildPrompt($('goal').value, $('app').value)));
+}
+$('app').append(...APPS.map(app => el('option', {value: app.name}, app.name)));
+$('goal').oninput = $('app').onchange = $('level').onchange = showBuilt;
+showBuilt();
+$('models').append(...MODELS.map(m => el('section', {}, el('h3', {}, m.name), el('p', {}, m.use), el('small', {}, m.example))));
+$('apps').append(...APPS.map(app => el('details', {}, el('summary', {}, el('b', {}, app.name), app.what), copyBox(app.prompt))));
+$('command').append(copyBox('claude mcp add --transport http NAME https://example.com/mcp', 'Copy command'));
 $('date').textContent = new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
 // Each sound comes from the side of the screen that was touched.
 document.addEventListener('click', e => {
