@@ -59,12 +59,21 @@ header p{color:var(--quiet);font-size:.875rem}
 #intro{margin:.9rem 0 1.2rem;padding:1rem 0 1.3rem;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
 #intro h2{font-size:2rem;line-height:1.1}#intro p{margin:.6rem 0 .8rem;max-width:36rem}
 #intro ol{list-style:decimal;padding-left:1.3rem;margin-bottom:1.1rem}#intro li{padding:.15rem 0}#intro li::marker{color:var(--accent);font-weight:650}
+footer button{text-decoration:underline}
+#skip{margin-left:.1rem;text-decoration:underline}
 #intro .button,.text .button{max-width:22rem}
 .text{max-width:42rem}.text h2{font-size:1.6rem;margin-top:2.2rem;padding-top:.8rem;border-top:2px solid var(--ink)}.text h3{font-size:1rem;font-weight:650;margin-top:1.4rem}.text p{margin:.35rem 0 .8rem}.text a:not(.button){color:var(--ink);font-weight:650;text-underline-offset:4px}
-footer{display:flex;gap:1.5rem;margin-top:2rem;border-top:1px solid var(--line)}
-footer a{display:flex;align-items:center;min-height:48px;font-size:.9375rem;color:var(--quiet);text-underline-offset:4px}
+footer{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:2rem;border-top:1px solid var(--line)}
+footer :is(a,button){display:flex;align-items:center;min-height:48px;font-size:.9375rem;color:var(--quiet);text-underline-offset:4px}
 /* Bangla letters are taller and joined along the top, so they need more line height and no tight spacing. */
 :lang(bn) :is(h1,h2,h3,.title,.period button){letter-spacing:0}:lang(bn) :is(.title,.period button,#intro h2,.text h2,#claude h2,.swot h3){line-height:1.4}:lang(bn) body{line-height:1.6}
+
+/* Earn guides and the simple explanation */
+#paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 1rem;margin-top:1.2rem}
+#paths button{display:block;align-self:start}#paths h2{font-size:1.25rem;line-height:1.19;margin-top:.7rem}#paths p{margin-top:.35rem;font-size:.9375rem}#paths small{display:block;margin-top:.4rem;color:var(--quiet);font-size:.8438rem}
+.simple{margin-bottom:1.1rem;padding:.9rem 0 .2rem;border-top:1px solid var(--line)}.simple p{margin:.2rem 0 .7rem}
+.simple dl div{display:block;padding:.6rem 0}
+.path{display:block;width:100%;min-height:48px;padding:.8rem 0;margin-bottom:1.1rem;border-block:1px solid var(--line);text-decoration:underline;text-underline-offset:4px}.path b{display:inline-block;margin-right:.4rem;font-weight:650;text-decoration:none}
 
 /* Claude guide */
 .lede{font-size:1.0625rem;color:var(--quiet)}
@@ -138,7 +147,7 @@ dt{font-weight:650}dd{color:var(--quiet);font-size:.9375rem}.points{color:var(--
 #settings{max-width:42rem;border-top:2px solid var(--ink)}
 @media (min-width:40rem){#list{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:1.5rem}#list .story:not(.lead){grid-column:span 3}.grid{column-gap:1.5rem}#apps{grid-template-columns:1fr 1fr}}
 @media (min-width:48rem){dialog{width:34rem;margin-left:auto}}
-@media (min-width:64rem){#list{grid-template-columns:repeat(12,minmax(0,1fr))}#list .story:not(.lead){grid-column:span 4}.lead .open{grid-template-columns:7fr 5fr;gap:1.5rem}#models{grid-template-columns:repeat(4,minmax(0,1fr))}#apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:64rem){#paths{grid-template-columns:repeat(4,minmax(0,1fr))}#list{grid-template-columns:repeat(12,minmax(0,1fr))}#list .story:not(.lead){grid-column:span 4}.lead .open{grid-template-columns:7fr 5fr;gap:1.5rem}#models{grid-template-columns:repeat(4,minmax(0,1fr))}#apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (hover:hover){.open:hover h2,.step a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media (max-width:23rem){header p{display:none}}

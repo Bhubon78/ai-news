@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import bn from './bn.js';
 import {t, setLanguage} from './text.js';
 import {advise} from './advice.js';
+import {PATHS, PROMPT_NAMES, PLAN, PLAN_END, pathFor} from './earn.js';
+import WORDS, {wordsIn} from './words.js';
 import {MODELS, APPS, claudeFor} from './claude.js';
 
 const file = name => readFileSync(new URL(name, import.meta.url), 'utf8');
@@ -13,9 +15,19 @@ test('every sentence on the page has a Bangla version', () => {
   const page = file('index.html').split('<body>')[1];
   const texts = [...page.matchAll(/>([^<>]+)</g), ...page.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g)].map(m => m[1].trim()).filter(Boolean);
   const inCode = [...file('app.js').matchAll(/\bt`([^`$]+)`/g)].map(m => JSON.parse(`"${m[1]}"`));
-  const guide = [...MODELS.flatMap(m => [m.use, m.example]), ...APPS.map(a => a.what)];
+  const guide = [...MODELS.flatMap(m => [m.use, m.example]), ...APPS.map(a => a.what), ...PROMPT_NAMES, ...PLAN.flat(), ...PLAN_END, ...WORDS.flatMap(([word, , meaning]) => [word, meaning]),
+    ...PATHS.flatMap(p => [p.name, p.offer, p.buyers, p.demand, p.cost, p.risk, ...p.plan])];
   const same = ['Own News', 'EN', '\u09ac\u09be\u0982\u09b2\u09be', 'Claude', 'SWOT', '...'];
   assert.deepEqual([...texts, ...inCode, ...guide].filter(text => !(text in bn) && !same.includes(text)), []);
+});
+test('stories lead to the right guide and explain hard words', () => {
+  const id = title => pathFor(title)?.id;
+  assert.deepEqual(['ChatGPT adds Shopify checkout', 'Gemini can edit videos', 'New Instagram caption tool', 'Codex brings live app previews', 'Try the new Google Finance app', 'Claude lets you dictate text'].map(id), ['shop', 'video', 'social', 'web', undefined, undefined]);
+  assert.deepEqual(wordsIn('An MCP connector in beta').map(([word]) => word), ['MCP', 'Connector', 'Beta or preview']);
+  for (const path of PATHS) assert.equal(path.prompts.length + 1, PROMPT_NAMES.length);
+});
+test('no guide promises an income', () => {
+  for (const path of PATHS) assert.doesNotMatch(JSON.stringify([path, bn[path.offer], bn[path.demand]]), /guarantee|get rich|easy money|passive income|you will earn|[$\u00a3\u20ac]\s?\d/i);
 });
 test('a translation keeps the same blanks as the English', () => {
   const blanks = text => (text.match(/\{\d\}/g) ?? []).sort().join();

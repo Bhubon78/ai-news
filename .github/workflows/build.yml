@@ -10,7 +10,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Test on Mac
         run: set -o pipefail; xcodebuild test -project AINews.xcodeproj -scheme AINews -destination 'platform=macOS' -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- 2>&1 | grep -E 'error|warning:|FEED|STORY|Test|Executed|\*\*'
         env:

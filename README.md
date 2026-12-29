@@ -1,6 +1,6 @@
 # Own News
 
-AI news that freelancers and small businesses can use. It collects news from free feeds, checks the source, ranks it, and gives steps and a Claude prompt for each story, in English and Bangla.
+Helps beginners earn with AI skills: four guides with a 7-day plan and prompts, plus checked AI news. It collects news from free feeds, checks the source, ranks it, and gives steps and a Claude prompt for each story, in English and Bangla.
 
 Open it: https://bhubon78.github.io/ai-news/
 
@@ -15,18 +15,20 @@ A high score does not prove a story is true. Money claims are always marked "unp
 
 ## Web app
 
-The `web` folder is a Home Screen web app. GitHub collects the news every hour and publishes it to GitHub Pages.
+The `web` folder is a Home Screen web app. GitHub collects the news at about 7:00 and 19:00 London time and publishes it to GitHub Pages.
 
 | To change | Edit |
 |---|---|
 | News sources | `web/sources.json` |
 | Steps, SWOT and who/why/what rules | `web/advice.js` |
+| Earn guides and which news leads to them | `web/earn.js` |
+| Short meanings of hard AI words | `web/words.js` |
 | Claude models, apps and prompts | `web/claude.js` |
 | Bangla words, or a new language | `web/bn.js` and `web/text.js` |
 | Story covers | `web/covers.js` |
 | Name animation on the About page | `web/dots.js` |
 | Colours and layout | `web/style.css` |
-| Intro, About, Privacy and Contact text | `web/index.html` |
+| Intro, About, Terms, Privacy and Contact text | `web/index.html` |
 | How the app behaves | `web/app.js` |
 | 3D sounds | `web/sound.js` |
 
