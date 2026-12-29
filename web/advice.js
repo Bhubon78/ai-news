@@ -1,7 +1,7 @@
 // Explains a story from fixed rules: who it is for, why, what to do, the steps and a SWOT.
 // It reads only the headline, summary and source. To cover a new subject, add one entry to USES.
 const TOOLS = [
-  {name: 'Claude', match: /\bclaude\b/i, where: 'In Claude, open Customize, then Connectors, and tap +.', guide: 'https://support.claude.com/en/articles/11176164', app: 'https://claude.ai'},
+  {name: 'Claude', match: /\bclaude\b/i, where: 'In Claude, open Customize, then Connectors. Find the app and tap Connect.', guide: 'https://support.claude.com/en/articles/11176164', app: 'https://claude.ai'},
   {name: 'ChatGPT', match: /\b(chatgpt|openai|codex|gpt)\b/i, where: 'In ChatGPT, open Settings, then Plugins (some versions say Apps).', guide: 'https://help.openai.com/en/articles/11487775', app: 'https://chatgpt.com'},
   {name: 'Gemini', match: /\bgemini\b/i, where: 'In Gemini on the web, open Settings & help, then Connected Apps.', guide: 'https://support.google.com/gemini/answer/13695044', app: 'https://gemini.google.com'},
 ];
@@ -99,5 +99,5 @@ export function advise(story) {
     ],
   };
   for (const key in swot) swot[key] = swot[key].filter(Boolean);
-  return {use: use.name, verdict, overview, steps, swot};
+  return {kind, use: use.name, verdict, overview, steps, swot};
 }

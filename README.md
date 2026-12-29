@@ -19,6 +19,8 @@ The `web` folder is a Home Screen web app. GitHub collects the news every hour a
 |---|---|
 | News sources | `web/sources.json` |
 | Steps, SWOT and who/why/what rules | `web/advice.js` |
+| Claude models, apps and prompts | `web/claude.js` |
+| Background name animation | `web/dots.js` |
 | Colours and layout | `web/style.css` |
 | How the app behaves | `web/app.js` |
 | 3D sounds | `web/sound.js` |
