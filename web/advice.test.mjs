@@ -33,3 +33,10 @@ test('every kind of story has full advice', () => {
     assert.ok(Object.values(swot).every(list => list.length >= 1));
   }
 });
+test('every subject has a tile in the app', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const [rules, app] = await Promise.all(['advice.js', 'app.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
+  const names = [...rules.matchAll(/^  \{name: '([^']+)', (?:news: true, )?match: .*who:/gm)].map(m => m[1]);
+  assert.equal(names.length, 13);
+  for (const name of [...names, 'General AI']) assert.ok(app.includes(`'${name}': ['#`), name);
+});
