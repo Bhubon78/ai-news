@@ -1,0 +1,18 @@
+name: Build and test
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test on Mac
+        run: set -o pipefail; xcodebuild test -project AINews.xcodeproj -scheme AINews -destination 'platform=macOS' CODE_SIGN_IDENTITY=- 2>&1 | grep -E 'error|warning:|FEED|STORY|Test|\*\*'
+        env:
+          TEST_RUNNER_LIVE: 1
+      - name: Build for iPhone
+        run: set -o pipefail; xcodebuild build -project AINews.xcodeproj -scheme AINews -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|warning:|\*\*'
