@@ -105,6 +105,24 @@ def load(source):
         return None
 
 
+# Only commands that add a web address are kept. Ones that run a program on your computer are ignored.
+MCP_COMMAND = re.compile(r"claude mcp add(?: (?:--transport|-t|--scope|-s) \w+)* [\w-]+(?: (?:--transport|-t|--scope|-s) \w+)* https://[\w./-]+")
+
+US_ONLY = re.compile(r"\b(?:US|U\.S\.)[- ]only\b|\b[Oo]nly (?:[\w-]+ ){0,5}(?:in |to |for )?(?:the )?(?:US|U\.S\.|United States|American)\b|\b(?:limited|restricted) to (?:[\w-]+ ){0,3}(?:US|U\.S\.|United States)\b")
+
+
+def read_page(story):
+    """Opens the story to check that it still exists, and looks for a connect command in it."""
+    try:
+        page = plain(re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", download(story["link"]).decode("utf-8", "replace")))
+    except urllib.error.HTTPError as error:
+        return {"gone": True} if error.code in (404, 410) else {}
+    except Exception:
+        return {}
+    command = MCP_COMMAND.search(page)
+    return {"opened": True, **({"command": command[0]} if command else {}), **({"us_only": True} if US_ONLY.search(page) else {})}
+
+
 def load_history():
     """Most feeds list only recent posts, so the monthly view is built from what was already published."""
     try:
@@ -151,7 +169,8 @@ def rank(articles, now):
         also = sorted({name for a in group for name in [a["source"], *a.get("also", [])]} - {lead["source"]})
         fresh = round(20 * max(0, 1 - max(now - lead["date"], timedelta()) / WEEK))
         parts = [topic_points, lead["trust"], fresh, 10 if also else 0]
-        stories.append({**lead, "date": lead["date"].astimezone(timezone.utc).isoformat(), "topic": topic, "also": also, "parts": parts, "score": sum(parts)})
+        page = next(({"page": a["page"]} for a in group if a["link"] == lead["link"] and "page" in a), {})
+        stories.append({**lead, **page, "date": lead["date"].astimezone(timezone.utc).isoformat(), "topic": topic, "also": also, "parts": parts, "score": sum(parts)})
     return sorted(stories, key=lambda s: (s["score"], s["date"]), reverse=True)
 
 
@@ -183,6 +202,12 @@ def test():
     again = rank([{**s, "date": parse_date(s["date"])} for s in stories], now)
     assert again == stories, "history must survive being published and loaded again"
     assert rank([article("Old news", "x", 30, 24 * 20)], now)[0]["parts"][2] == 0
+    assert MCP_COMMAND.search("Run claude mcp add --transport http placecall https://api.x.com/mcp now")[0].endswith("https://api.x.com/mcp")
+    assert not MCP_COMMAND.search("claude mcp add bad -- npx -y bad-package")
+    assert all(US_ONLY.search(t) for t in ("It only calls US numbers", "a US-only launch", "available only in the United States"))
+    assert not US_ONLY.search("Only a few of us know this. The US launch is next.")
+    fresh = article("Gmail connector", "OpenAI", 30)
+    assert rank([fresh, {**fresh, "page": {"opened": True}}], now)[0]["page"] == {"opened": True}, "a page is read only once"
     print("tests passed")
 
 
@@ -194,13 +219,20 @@ def main(output):
         sys.exit("No stories loaded, so the published page is left as it is.")
     history, now = load_history(), datetime.now(timezone.utc)
     stories = rank(fresh + history, now)
+    # Known sources only, and at most 60 new pages in one run.
+    unread = [s for s in stories if "page" not in s and s["parts"][1] >= 20][:60]
+    with ThreadPoolExecutor(8) as pool:
+        for story, page in zip(unread, pool.map(read_page, unread)):
+            story["page"] = page
+    stories = [s for s in stories if not s.get("page", {}).get("gone")]
     failed = [s["name"] for s, articles in zip(SOURCES, results) if articles is None]
     with open(output, "w") as file:
         json.dump({"updated": now.isoformat(), "failed": failed, "feeds": len(SOURCES), "stories": stories}, file)
     print({s["name"]: len(a or []) for s, a in zip(SOURCES, results)})
     print({s["name"]: f"{sum(bool(x['image']) for x in a or [])}/{len(a or [])}" for s, a in zip(SOURCES, results)})
+    print("PAGES", len(unread), "read,", sum("opened" in s["page"] for s in unread), "opened,", sum("command" in s["page"] for s in unread), "with a command,", [s["title"][:50] for s in unread if "us_only" in s["page"]])
     print(f"TOTAL {len(stories)} stories, {len(history)} from history, {Path(output).stat().st_size} bytes")
-    for story in stories[:60]:
+    for story in stories:
         print("STORY", json.dumps(story))
 
 
