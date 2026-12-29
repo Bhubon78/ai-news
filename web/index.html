@@ -2,8 +2,16 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Own News</title>
-<meta name="description" content="Daily, weekly and monthly AI news with who it is for, why it matters, steps and a SWOT.">
+<title>Own News: AI news you can use</title>
+<meta name="description" content="AI news for freelancers and small businesses. Each story has a source check, simple steps and a prompt ready for Claude. In English and Bangla.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="canonical" href="https://bhubon78.github.io/ai-news/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Own News: AI news you can use">
+<meta property="og:description" content="AI news for freelancers and small businesses, with a prompt ready for each story.">
+<meta property="og:url" content="https://bhubon78.github.io/ai-news/">
+<meta property="og:image" content="https://bhubon78.github.io/ai-news/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,10 +22,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="dots" aria-hidden="true" hidden></canvas>
 <div class="page">
-  <header><h1>Own News</h1><p id="date"></p></header>
-  <div id="name" hidden></div>
+  <header><h1>Own News</h1><p id="date"></p>
+    <div class="language" role="group" aria-label="Language"><button data-language="en" lang="en" translate="no">EN</button><button data-language="bn" lang="bn" translate="no">বাংলা</button></div>
+  </header>
+  <section id="intro" hidden>
+    <h2>AI news you can use</h2>
+    <p>For freelancers and small businesses. Every story comes from a known source or from more than one site.</p>
+    <ol>
+      <li>Pick a story that fits your work.</li>
+      <li>Tap Copy prompt.</li>
+      <li>Paste it in Claude. It checks the story and guides you step by step.</li>
+    </ol>
+    <button class="button" id="start">Start reading</button>
+  </section>
   <label class="search" id="searchbox" hidden>
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="query" type="search" placeholder="Search 30 days of news" aria-label="Search 30 days of news" autocomplete="off">
@@ -35,7 +53,7 @@
     <p class="lede">Pick a model, connect an app once, then copy a prompt.</p>
     <h2>Build a prompt</h2>
     <div class="form">
-      <label class="wide" for="goal">What do you want Claude to do?<textarea id="goal" rows="3" placeholder="Example: find unread emails about my coursework"></textarea></label>
+      <label class="wide" for="goal">What do you want Claude to do?<textarea id="goal" rows="3" placeholder="Example: find unread emails from clients"></textarea></label>
       <label for="app">App to use<select id="app"><option value="">No app</option></select></label>
       <label for="level">How hard is it?<select id="level"><option value="0">Simple</option><option value="1" selected>Everyday</option><option value="2">Hard</option></select></label>
     </div>
@@ -45,9 +63,9 @@
     <h2>Connect an app</h2>
     <p>A prompt cannot connect an app by itself. Connect it once, then the prompt can use it.</p>
     <ol class="numbered">
-      <li>In Claude, open <b>Customize</b>, then <b>Connectors</b>.</li>
-      <li>Find the app, tap <b>Connect</b> and sign in on its real site.</li>
-      <li>In a chat, tap <b>+</b>, then <b>Connectors</b>, and turn the app on.</li>
+      <li>In Claude, open Customize, then Connectors.</li>
+      <li>Find the app, tap Connect and sign in on its real site.</li>
+      <li>In a chat, tap +, then Connectors, and turn the app on.</li>
       <li>Paste a prompt from below.</li>
     </ol>
     <a class="button" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">Open Claude connectors</a>
@@ -60,11 +78,29 @@
     <p class="note">Only add servers you trust. A connected server can read data and take actions for you. <a href="https://support.claude.com/en/articles/11175166" target="_blank" rel="noopener noreferrer">Official guide</a></p>
   </section>
   <section id="settings" hidden>
-    <button class="switch" id="motion" role="switch"><span><b>Background dots</b>Dots that gather into your name. Turn off to save battery.</span><i></i></button>
+    <button class="switch" id="motion" role="switch"><span><b>Dots animation</b>Dots that gather into a name on the About page.</span><i></i></button>
     <button class="switch" id="sound" role="switch"><span><b>3D sound</b>Soft sounds that move around you. Best with headphones.</span><i></i></button>
-    <div class="about"><b>How stories are ranked</b><p>Topic counts for 40 points, source for 30, freshness for 20 and reports from other sites for 10. A high score does not prove a story is true.</p></div>
-    <div class="about"><b>Your data</b><p>Saved stories and ticked steps stay on this device. Photos load from each publisher’s own site.</p></div>
   </section>
+  <section id="about" class="text" hidden>
+    <canvas id="dots" aria-hidden="true" hidden></canvas>
+    <div id="name" hidden></div>
+    <p class="lede">Own News is made by Rohanul. It finds AI news that freelancers and small businesses can use, and turns each story into a clear next step.</p>
+    <h3>How stories are chosen</h3>
+    <p>The app reads public news feeds every hour. A story is shown only if a known source wrote it or another site reports it too. This does not prove that a story is true.</p>
+    <h3>How stories are ranked</h3>
+    <p>Topic counts for 40 points, source for 30, freshness for 20 and reports from other sites for 10.</p>
+    <h3>What to keep in mind</h3>
+    <p>The steps and the SWOT come from set rules, not from a person who tested the tool. Nothing here is financial or legal advice. Own News is independent and is not connected to Anthropic or any company in the news.</p>
+    <h2 id="privacy">Privacy</h2>
+    <p>Own News has no accounts, no adverts, no cookies and no visitor tracking.</p>
+    <p>Saved stories, ticked steps and settings stay on your device. Deleting the app or clearing the site data removes them.</p>
+    <p>The app is hosted on GitHub Pages. GitHub may record your IP address to keep its service safe. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub privacy statement</a></p>
+    <p>When you open a story or Claude, that site’s own privacy rules apply.</p>
+    <h2 id="contact">Contact</h2>
+    <p>Found a wrong story, or want something removed? Send a message on GitHub. You need a free GitHub account, and the message is public.</p>
+    <a class="button" href="https://github.com/Bhubon78/ai-news/issues/new" target="_blank" rel="noopener noreferrer">Send feedback</a>
+  </section>
+  <footer><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></footer>
 </div>
 <nav aria-label="Main">
   <button data-view="news"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M8 9h5M8 13h5"/></svg>News</button>

@@ -14,7 +14,10 @@ h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.012em;text-wrap:
 #name{height:clamp(5.75rem,24vw,10rem);margin-top:.4rem}
 .page{max-width:72rem;margin:auto;padding:calc(env(safe-area-inset-top) + .9rem) var(--edge) calc(env(safe-area-inset-bottom) + 6rem)}
 
-header{display:flex;align-items:baseline;justify-content:space-between}
+header{display:flex;align-items:baseline;gap:.75rem}
+.language{display:flex;gap:.25rem;margin-left:auto}
+.language button{min-width:44px;min-height:44px;font-size:.9375rem;font-weight:550;color:var(--quiet);text-align:center}
+.language [aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline var(--accent) 2px;text-underline-offset:6px}
 h1{font-size:1.6rem;font-weight:700;line-height:1.2}
 header p{color:var(--quiet);font-size:.875rem}
 .title,.period{font-size:1.75rem;line-height:1.2;margin:.6rem 0 .1rem}
@@ -35,23 +38,33 @@ header p{color:var(--quiet);font-size:.875rem}
 .story{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 .8rem;padding:1rem 0 .5rem;border-top:1px solid var(--line)}
 .open{grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:.9rem;width:100%;align-self:start}
 .quick{min-height:44px;font-size:.9375rem;font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}.for{color:var(--quiet);font-size:.8438rem;text-align:right}
-.story img{object-fit:cover;border-radius:4px;background:var(--line)}
+.cover{display:block;width:100%;height:auto;aspect-ratio:4/3;stroke:none;border-radius:4px}
 .story h2{font-size:1.25rem;line-height:1.19}
 /* A grid of 2 columns on a phone, 6 on a tablet and 12 on a computer. */
 #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem}
 #list>*{grid-column:1/-1}
-#list .story:not(.lead):has(img){grid-column:span 1;grid-template-rows:1fr auto}.story:not(.lead):has(img) .for{display:none}
-#list .story:not(.lead) img{width:100%;height:auto;aspect-ratio:4/3}
-#list .story:not(.lead):has(img) h2{font-size:1.125rem}
+#list .story:not(.lead){grid-column:span 1;grid-template-rows:1fr auto}.story:not(.lead) .for{display:none}
+#list .story:not(.lead) h2{font-size:1.125rem}
 .meta{display:flex;flex-wrap:wrap;gap:.1rem .7rem;margin-top:.5rem;font-size:.8438rem;color:var(--quiet)}
 .meta b{font-weight:650;color:var(--accent)}.meta .plain{color:var(--ink)}
 .story.lead{padding-top:0;border:0}
-.lead img{width:100%;height:auto;aspect-ratio:16/9}
+.lead .cover{aspect-ratio:16/9}
 .lead h2{font-size:clamp(1.8rem,7.7vw,2.5rem);line-height:1.08}
 .intro{color:var(--quiet);margin-top:.5rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .button,.more,.empty button{display:grid;place-items:center;width:100%;min-height:50px;padding:.6rem 1rem;border-radius:6px;background:var(--ink);color:var(--paper);font-weight:650;text-decoration:none;text-align:center}
 .more{margin-top:1rem}
 .empty{padding:2.5rem 0;color:var(--quiet)}.empty button{margin-top:1rem}
+
+/* First visit, About and the links at the end */
+#intro{margin:.9rem 0 1.2rem;padding:1rem 0 1.3rem;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+#intro h2{font-size:2rem;line-height:1.1}#intro p{margin:.6rem 0 .8rem;max-width:36rem}
+#intro ol{list-style:decimal;padding-left:1.3rem;margin-bottom:1.1rem}#intro li{padding:.15rem 0}#intro li::marker{color:var(--accent);font-weight:650}
+#intro .button,.text .button{max-width:22rem}
+.text{max-width:42rem}.text h2{font-size:1.6rem;margin-top:2.2rem;padding-top:.8rem;border-top:2px solid var(--ink)}.text h3{font-size:1rem;font-weight:650;margin-top:1.4rem}.text p{margin:.35rem 0 .8rem}.text a:not(.button){color:var(--ink);font-weight:650;text-underline-offset:4px}
+footer{display:flex;gap:1.5rem;margin-top:2rem;border-top:1px solid var(--line)}
+footer a{display:flex;align-items:center;min-height:48px;font-size:.9375rem;color:var(--quiet);text-underline-offset:4px}
+/* Bangla letters are taller and joined along the top, so they need more line height and no tight spacing. */
+:lang(bn) :is(h1,h2,h3,.title,.period button){letter-spacing:0}:lang(bn) :is(.title,.period button,#intro h2,.text h2,#claude h2,.swot h3){line-height:1.4}:lang(bn) body{line-height:1.6}
 
 /* Claude guide */
 .lede{font-size:1.0625rem;color:var(--quiet)}
@@ -77,11 +90,10 @@ details[open] summary::after{content:"\2212"}details .prompt{margin-top:.7rem}
 #claude .note a,.inline{color:var(--ink);font-weight:650;text-underline-offset:4px}.inline{display:inline-flex;align-items:center;min-height:44px}
 .overview .prompt{margin-top:.6rem}
 .switch{display:flex;align-items:center;gap:1.25rem;width:100%;padding:1rem 0;border-top:1px solid var(--line)}
-.switch span,.about p{color:var(--quiet);font-size:.9375rem}.switch b,.about b{display:block;font-size:1rem;font-weight:650;color:var(--ink)}
+.switch span{color:var(--quiet);font-size:.9375rem}.switch b{display:block;font-size:1rem;font-weight:650;color:var(--ink)}
 .switch i{margin-left:auto;flex:none;width:50px;height:30px;padding:2px;border-radius:15px;background:#8A8A8A;transition:background .2s}
 .switch i::before{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
 .switch[aria-checked=true] i{background:var(--ink)}.switch[aria-checked=true] i::before{transform:translateX(20px)}
-.about{padding:1rem 0;border-top:1px solid var(--line)}
 
 nav{position:fixed;inset:auto 0 0;display:flex;padding:.3rem max(0px,calc(50vw - 16rem)) calc(env(safe-area-inset-bottom)*.7 + .3rem);background:var(--paper);border-top:1px solid var(--line)}
 nav button{flex:1;min-height:52px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:.75rem;color:var(--quiet)}
@@ -94,7 +106,7 @@ body:has(dialog[open]){overflow:hidden}
 .bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;padding:calc(env(safe-area-inset-top) + .2rem) var(--edge) .2rem;background:var(--paper);border-bottom:1px solid var(--line)}
 .bar button{min-height:46px;min-width:44px;font-weight:600}.bar #save{text-align:right}.bar [aria-pressed=true]{color:var(--accent)}
 .article{padding:0 var(--edge) calc(env(safe-area-inset-bottom) + 3rem)}
-.article>img{display:block;width:calc(100% + var(--edge)*2);margin:0 calc(var(--edge)*-1);aspect-ratio:16/9;object-fit:cover;background:var(--line)}
+.article>.cover{width:calc(100% + var(--edge)*2);margin:0 calc(var(--edge)*-1);aspect-ratio:16/9;border-radius:0}
 .article h2{font-size:clamp(1.9rem,8vw,2.4rem);line-height:1.08;margin-top:1.1rem}
 .reason{margin:.9rem 0 1.1rem}.reason b{font-weight:650}
 .article .tabs{margin-top:.8rem}
@@ -124,8 +136,9 @@ ol{list-style:none;padding:0}
 dl div{display:grid;grid-template-columns:1fr auto;gap:.1rem 1rem;padding:.8rem 0;border-top:1px solid var(--line)}
 dt{font-weight:650}dd{color:var(--quiet);font-size:.9375rem}.points{color:var(--ink);font-variant-numeric:tabular-nums}.score i{grid-column:1/-1;margin-top:.5rem}
 #settings{max-width:42rem;border-top:2px solid var(--ink)}
-@media (min-width:40rem){#list{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:1.5rem}#list .story:not(.lead),#list .story:not(.lead):has(img){grid-column:span 3}.grid{column-gap:1.5rem}#apps{grid-template-columns:1fr 1fr}}
+@media (min-width:40rem){#list{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:1.5rem}#list .story:not(.lead){grid-column:span 3}.grid{column-gap:1.5rem}#apps{grid-template-columns:1fr 1fr}}
 @media (min-width:48rem){dialog{width:34rem;margin-left:auto}}
-@media (min-width:64rem){#list{grid-template-columns:repeat(12,minmax(0,1fr))}#list .story:not(.lead),#list .story:not(.lead):has(img){grid-column:span 4}.lead .open:has(img){grid-template-columns:7fr 5fr;gap:1.5rem}#models{grid-template-columns:repeat(4,minmax(0,1fr))}#apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:64rem){#list{grid-template-columns:repeat(12,minmax(0,1fr))}#list .story:not(.lead){grid-column:span 4}.lead .open{grid-template-columns:7fr 5fr;gap:1.5rem}#models{grid-template-columns:repeat(4,minmax(0,1fr))}#apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (hover:hover){.open:hover h2,.step a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media (max-width:23rem){header p{display:none}}

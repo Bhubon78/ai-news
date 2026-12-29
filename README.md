@@ -1,6 +1,8 @@
 # Own News
 
-An iPhone and Mac app that collects AI news from free feeds, ranks it, shows why it ranked there, and suggests next steps.
+AI news that freelancers and small businesses can use. It collects news from free feeds, checks the source, ranks it, and gives steps and a Claude prompt for each story, in English and Bangla.
+
+Open it: https://bhubon78.github.io/ai-news/
 
 | Score part | Points |
 |---|---|
@@ -20,8 +22,11 @@ The `web` folder is a Home Screen web app. GitHub collects the news every hour a
 | News sources | `web/sources.json` |
 | Steps, SWOT and who/why/what rules | `web/advice.js` |
 | Claude models, apps and prompts | `web/claude.js` |
-| Background name animation | `web/dots.js` |
+| Bangla words, or a new language | `web/bn.js` and `web/text.js` |
+| Story covers | `web/covers.js` |
+| Name animation on the About page | `web/dots.js` |
 | Colours and layout | `web/style.css` |
+| Intro, About, Privacy and Contact text | `web/index.html` |
 | How the app behaves | `web/app.js` |
 | 3D sounds | `web/sound.js` |
 
