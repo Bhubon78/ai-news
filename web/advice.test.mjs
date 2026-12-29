@@ -59,3 +59,10 @@ test('only checked stories are shown, and only usable ones count as ready', () =
   const s = {...story('I added an MCP to Claude', 'connectors', 20), page: {opened: true, command: 'claude mcp add x https://x.com/mcp'}};
   assert.ok(claudeFor(s, advise(s)).prompt.includes('claude mcp add x https://x.com/mcp'));
 });
+test('a beginner is not told to try things that do not fit', () => {
+  for (const title of ["MCP vs. CLI: What's the difference?", 'Is MCP secure? 6 MCP security risks', 'The Official Swift SDK for MCP Reaches Tier 1', 'GPT-Ada is now in private preview for GitHub Copilot', 'The new ChatGPT for Financial Services gets smarter']) assert.equal(advise(story(title, 'connectors', 30)).kind, 'general', title);
+  const finance = advise({...story('Try the new Google Finance app with Gemini for market data', 'productivity', 30), summary: 'Search data and reports'});
+  assert.equal(finance.use, 'General AI');
+  assert.equal(advise(story('Gemini automation: how to use Gemini 3.8', 'connectors', 30)).use, 'Automation');
+  assert.equal(finance.verdict[0], 'Worth trying');
+});
