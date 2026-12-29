@@ -6,26 +6,8 @@ const DAY = 864e5, PAGE = 30;
 const PARTS = ['Topic', 'Source', 'Freshness', 'Other reports'], MAX = [40, 30, 20, 10];
 const TOPIC = {connectors: 'Plugins and connectors', earning: 'Earning', productivity: 'Productivity', general: 'General AI news'};
 const TRUST = {30: 'Official company source', 20: 'Known tech news site', 5: 'Site not rated, so check it yourself'};
-const PILL = {'Worth trying': 'good', 'Check first': 'check', 'Be careful': 'careful', 'Good to know': 'know'};
-const SWOT = [['strengths', 'Strengths', 'What is good about it', 'good'], ['weaknesses', 'Weaknesses', 'What it lacks', 'weak'], ['opportunities', 'Opportunities', 'What you could gain', 'gain'], ['threats', 'Threats', 'What you could lose', 'bad']];
-const THEMES = [['midnight', 'Midnight', 'Deep violet and rose', '#4218C9'], ['ocean', 'Ocean', 'Bright, with royal blue', '#04207A'], ['emerald', 'Emerald', 'Dark green and gold', '#00503F']];
-// Tile colour and drawing for each subject in advice.js.
-const SUBJECTS = {
-  'Phone and voice': ['#C2185B', 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3'],
-  'Email and calendar': ['#D1332E', 'M3 6h18v12H3zM3 7l9 6 9-6'],
-  'To-do and notes': ['#B25600', 'M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6h8M12 13h8M12 19h8M4 19h3'],
-  'Video and images': ['#A21CAF', 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.01'],
-  'Marketing and sales': ['#BE3A0B', 'M4 10v4h3l8 4V6L7 10zM18 9a4 4 0 0 1 0 6M8 14l1 6h2'],
-  'Finance': ['#0B7A4B', 'M4 20V10M10 20V4M16 20v-8M21 20H3'],
-  'Study': ['#1F5FD6', 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6'],
-  'Security': ['#B4233C', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'],
-  'Coding': ['#3D4FE0', 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16'],
-  'Data and research': ['#08758C', 'M12 3c5 0 8 1.300 8 3s-3 3-8 3-8-1.300-8-3 3-3 8-3M4 6v12c0 1.700 3 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3 3 8 3s8-1.300 8-3'],
-  'Business and law': ['#7A5410', 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'],
-  'New AI models': ['#6D3BFF', 'M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z'],
-  'Automation': ['#7C2FD6', 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4'],
-  'General AI': ['#4A5578', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
-};
+const SWOT = ['strengths', 'weaknesses', 'opportunities', 'threats'];
+const TITLES = {saved: 'Saved', settings: 'Settings'};
 const EMPTY = {
   news: ['No stories on this topic in this period.', 'Show the last 30 days', () => { state.days = 30; render(); }],
   search: ['No stories match. Try one word, such as \u201cGmail\u201d.'],
@@ -54,9 +36,8 @@ function el(tag, props = {}, ...children) {
 }
 function varied(node, name, value) { node.style.setProperty(name, value); return node; }
 const link = ([text, href], className = '') => el('a', {href, className, target: '_blank', rel: 'noopener noreferrer'}, text);
-const card = (title, ...children) => el('section', {className: 'card'}, el('h3', {}, title), ...children);
+const part = (title, ...children) => el('section', {}, el('h3', {}, title), ...children);
 const list = items => el('ul', {}, ...items.map(item => el('li', {}, item)));
-const pill = verdict => el('span', {className: 'pill ' + PILL[verdict]}, verdict);
 
 function ago(date) {
   const minutes = Math.max(1, Math.round((Date.now() - new Date(date)) / 6e4));
@@ -65,22 +46,14 @@ function ago(date) {
   const n = Math.floor(minutes / 1440);
   return n === 1 ? 'Yesterday' : `${n} days ago`;
 }
-const byline = s => el('div', {className: 'by'}, el('b', {}, s.source), el('span', {}, ago(s.date)));
+const meta = (story, verdict) => el('p', {className: 'meta'}, el('b', {className: verdict === 'Good to know' ? 'plain' : ''}, verdict), el('span', {}, story.source), el('span', {}, ago(story.date).replace(' ago', '')));
+// Publishers sometimes remove or block a photo. The story then shows as text only.
+const photo = story => story.image?.startsWith('https://') ? [el('img', {src: story.image, alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', onerror: e => e.target.remove()})] : [];
 
-function drawing(path) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  shape.setAttribute('d', path);
-  svg.append(shape);
-  return svg;
-}
 function row(story, lead) {
-  const {use, verdict, overview} = advise(story);
-  const title = lead ? story.title.split(' ').flatMap((word, i) => [varied(el('span', {}, word), '--i', i), ' ']) : [story.title];
-  return el('button', {className: 'story' + (lead ? ' lead' : ''), onclick: () => open(story)},
-    varied(el('span', {className: 'tile', 'aria-hidden': 'true'}, drawing(SUBJECTS[use][1])), '--tile', SUBJECTS[use][0]),
-    el('div', {className: 'text'}, byline(story), el('h2', {}, ...title), ...(lead ? [el('p', {}, 'For: ' + overview.who)] : []),
-      el('div', {className: 'foot'}, pill(verdict[0]), el('span', {className: 'use'}, use), varied(el('span', {className: 'ring', role: 'img', 'aria-label': `Score ${story.score} out of 100`}, String(story.score)), '--v', story.score))));
+  const {verdict, overview} = advise(story);
+  return el('button', {className: lead ? 'story lead' : 'story', onclick: () => open(story)}, ...photo(story),
+    el('div', {}, el('h2', {}, story.title), ...(lead ? [el('p', {className: 'intro'}, story.summary || 'For: ' + overview.who)] : []), meta(story, verdict[0])));
 }
 
 function matches() {
@@ -93,29 +66,26 @@ function matches() {
   return news.stories.filter(s => (!state.topic || s.topic === state.topic) && new Date(s.date) > cutoff);
 }
 function press(selector, key, value) {
-  document.querySelectorAll(selector).forEach((b, i) => {
-    const on = b.dataset[key] === String(value);
-    b.setAttribute('aria-pressed', on);
-    if (on) b.parentElement.style.setProperty('--at', i);
-  });
+  document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === String(value)));
 }
 function render() {
   press('[data-view]', 'view', state.view);
   press('[data-days]', 'days', state.days);
   press('[data-topic]', 'topic', state.topic);
-  $('period').hidden = $('chips').hidden = state.view !== 'news';
   const settings = state.view === 'settings';
-  $('settings').hidden = !settings;
-  $('list').hidden = $('count').hidden = settings;
+  $('period').hidden = $('topics').hidden = state.view !== 'news';
   $('searchbox').hidden = state.view !== 'search';
+  $('settings').hidden = !settings;
+  $('list').hidden = $('status').hidden = settings;
+  $('title').hidden = !($('title').textContent = TITLES[state.view] ?? '');
   if (settings) return;
   const found = matches(), shown = found.slice(0, state.limit);
-  $('count').textContent = found.length ? `${found.length} ${found.length === 1 ? 'story' : 'stories'}, ${state.view === 'saved' ? 'newest saved first' : 'best match first'}` : '';
+  $('count').textContent = found.length ? `${found.length} ${found.length === 1 ? 'story' : 'stories'}` : '';
   $('list').replaceChildren(...shown.map((s, i) => row(s, i === 0 && state.view === 'news')));
   if (found.length > shown.length) $('list').append(el('button', {className: 'more', onclick: () => { state.limit += PAGE; render(); }}, 'Show more stories'));
   if (!found.length && (news.updated || state.view === 'saved')) {
     const [text, action, onclick] = EMPTY[state.view];
-    $('list').append(el('div', {className: 'note'}, text, ...(action && !(state.view === 'news' && state.days === 30) ? [el('button', {onclick}, action)] : [])));
+    $('list').append(el('div', {className: 'empty'}, text, ...(action && !(state.view === 'news' && state.days === 30) ? [el('button', {onclick}, action)] : [])));
   }
 }
 function go(view) {
@@ -137,7 +107,7 @@ function stepsPanel(story, steps) {
       stored('ticks', ticks);
       update();
     }});
-    return el('li', {className: 'card step'}, el('label', {}, box), el('div', {}, el('h3', {}, `${i + 1}. ${step.title}`), step.text, el('small', {}, 'Why: ' + step.why), ...(step.link ? [link(step.link)] : [])));
+    return el('li', {className: 'step'}, el('span', {className: 'number', 'aria-hidden': 'true'}, String(i + 1)), el('div', {}, el('h3', {}, step.title), el('p', {}, step.text), el('small', {}, step.why), ...(step.link ? [link(step.link)] : [])), el('label', {}, box));
   })));
 }
 function open(story) {
@@ -146,23 +116,20 @@ function open(story) {
     story.also.length ? 'Similar story at ' + story.also.join(', ') : 'No similar story found'];
   const note = 'Written from set rules using the headline, summary and source. The app has not read the full story.';
   const panels = {
-    Overview: () => el('div', {}, card('Who is it for?', overview.who + '.'), card('Why would you need it?', overview.why), card('What can you do with it?', list(overview.can)),
-      link([`Read the full story at ${story.source}`, story.link], 'main'), el('p', {className: 'how'}, note)),
+    Overview: () => el('div', {className: 'overview'}, part('Who is it for?', el('p', {}, overview.who + '.')), part('Why would you need it?', el('p', {}, overview.why)), part('What can you do with it?', list(overview.can)), el('p', {className: 'note'}, note)),
     Steps: () => stepsPanel(story, steps),
-    SWOT: () => el('div', {}, el('div', {className: 'swot'}, ...SWOT.map(([key, name, hint, colour]) => varied(varied(card(name, el('small', {}, hint), list(swot[key])), '--mark', `var(--${colour})`), '--back', `var(--${colour}-bg)`))), el('p', {className: 'how'}, note)),
-    Score: () => el('div', {}, el('section', {className: 'card'}, el('h3', {}, `${story.score} out of 100`),
-      el('div', {className: 'strip', 'aria-hidden': 'true'}, ...story.parts.map((points, i) => { const part = varied(el('i', {className: 'p' + i}), '--i', i); part.style.width = points + '%'; return part; })),
-      el('dl', {}, ...PARTS.map((name, i) => { return el('div', {}, el('i', {className: 'p' + i}), el('dt', {}, name), el('dd', {}, details[i]), el('dd', {className: 'n'}, `${story.parts[i]} of ${MAX[i]}`)); }))),
-      el('p', {className: 'how'}, 'A high score does not prove a story is true.')),
+    SWOT: () => el('div', {}, el('div', {className: 'swot'}, ...SWOT.map(key => part(key[0].toUpperCase() + key.slice(1), ...swot[key].map(line => el('p', {}, line))))), el('p', {className: 'note'}, note)),
+    Score: () => el('div', {className: 'score'}, el('p', {className: 'total'}, el('b', {}, String(story.score)), ' out of 100'),
+      el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('dt', {}, name), el('dd', {className: 'points'}, `${story.parts[i]} of ${MAX[i]}`), el('dd', {}, details[i]), varied(el('i'), '--done', story.parts[i] / MAX[i])))),
+      el('p', {className: 'note'}, 'A high score does not prove a story is true.')),
   };
   const names = Object.keys(panels);
   const panel = el('div', {id: 'panel', className: 'panel', role: 'tabpanel'});
-  const tabs = varied(el('div', {className: 'glide', role: 'tablist'}), '--n', names.length);
+  const tabs = el('div', {className: 'tabs', role: 'tablist'});
   const show = name => {
     panel.replaceChildren(panels[name]());
     panel.setAttribute('aria-label', name);
     panel.getAnimations().forEach(a => { a.cancel(); a.play(); });
-    varied(tabs, '--at', names.indexOf(name));
     for (const tab of tabs.children) { const on = tab.textContent === name; tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; }
   };
   tabs.append(...names.map(name => el('button', {role: 'tab', 'aria-controls': 'panel', onclick: () => show(name)}, name)));
@@ -172,10 +139,10 @@ function open(story) {
     const next = tabs.children[(names.indexOf(document.activeElement.textContent) + move + names.length) % names.length];
     next.focus(); next.click();
   };
-  $('detail').replaceChildren(el('div', {className: 'head'}, byline(story), el('h2', {id: 'headline'}, story.title), ...(story.summary ? [el('p', {}, story.summary)] : []),
-    el('div', {className: 'verdict'}, pill(verdict[0]), el('span', {}, verdict[1]))), el('div', {className: 'rest'}, tabs, panel));
+  $('detail').replaceChildren(...photo(story), el('h2', {id: 'headline'}, story.title), meta(story, verdict[0]), ...(story.summary ? [el('p', {className: 'intro'}, story.summary)] : []),
+    el('p', {className: 'reason'}, el('b', {}, verdict[0] + '. '), verdict[1]), link([`Read at ${story.source}`, story.link], 'button'), tabs, panel);
   show('Overview');
-  const mark = () => { const on = story.link in saved; $('save').setAttribute('aria-pressed', on); $('save').setAttribute('aria-label', on ? 'Remove from saved' : 'Save story'); };
+  const mark = () => { const on = story.link in saved; $('save').setAttribute('aria-pressed', on); $('save').textContent = on ? 'Saved' : 'Save'; };
   $('save').onclick = () => {
     if (story.link in saved) delete saved[story.link]; else saved[story.link] = story;
     stored('saved', saved);
@@ -195,19 +162,19 @@ addEventListener('popstate', () => $('sheet').close());
 if (history.state?.sheet) history.replaceState(null, '');
 
 async function load() {
-  $('refresh').classList.add('busy');
+  $('refresh').disabled = true;
   try {
     const response = await fetch('news.json', {cache: 'no-cache'});
     if (!response.ok) throw new Error(response.status);
     const latest = await response.json(), changed = latest.updated !== news.updated;
     news = latest;
-    $('updated').textContent = `Updated ${ago(news.updated).toLowerCase()}, ${news.feeds - news.failed.length} sources`;
+    $('updated').textContent = `Updated ${ago(news.updated).toLowerCase()}`;
     if (changed) render();
   } catch {
     $('updated').textContent = 'Could not refresh';
-    if (!news.updated) $('list').replaceChildren(el('div', {className: 'note'}, 'Stories did not load. Check your internet connection.', el('button', {onclick: load}, 'Try again')));
+    if (!news.updated) $('list').replaceChildren(el('div', {className: 'empty'}, 'Stories did not load. Check your internet connection.', el('button', {onclick: load}, 'Try again')));
   }
-  $('refresh').classList.remove('busy');
+  $('refresh').disabled = false;
 }
 $('refresh').onclick = load;
 function showSound() {
@@ -220,18 +187,7 @@ $('sound').onclick = () => {
   if (sound) play('welcome');
 };
 showSound();
-function showTheme(name) {
-  const [id, , , colour] = THEMES.find(t => t[0] === name) ?? THEMES[0];
-  document.documentElement.dataset.theme = id;
-  document.querySelector('meta[name=theme-color]').content = colour;
-  document.querySelectorAll('#themes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.name === id));
-}
-$('themes').append(...THEMES.map(([id, name, hint]) => {
-  const sample = el('i'), button = el('button', {onclick: () => { stored('theme', {name: id}); showTheme(id); }}, sample, el('span', {}, name, el('small', {}, hint)), drawing('M5 12l5 5 9-10'));
-  sample.dataset.theme = button.dataset.name = id;
-  return button;
-}));
-showTheme(stored('theme').name);
+$('date').textContent = new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
 // Each sound comes from the side of the screen that was touched.
 document.addEventListener('click', e => {
   const target = e.target.closest('button, input[type=checkbox]');

@@ -5,11 +5,7 @@
 <title>AI News</title>
 <meta name="description" content="Daily, weekly and monthly AI news with who it is for, why it matters, steps and a SWOT.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#4218C9">
-<script>
-// Set before the page draws, so the saved theme does not flash.
-try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('theme')).name; } catch {}
-</script>
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI News">
 <link rel="manifest" href="manifest.webmanifest">
@@ -18,29 +14,25 @@ try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="hero"><div>
-  <header>
-    <img src="icon.svg" alt="">
-    <div><h1>AI News</h1><p id="updated" role="status">Loading stories</p></div>
-    <button class="icon" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
-  </header>
+<div class="page">
+  <header><h1>AI News</h1><p id="date"></p></header>
   <label class="search" id="searchbox" hidden>
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="query" type="search" placeholder="Search 30 days of news" aria-label="Search 30 days of news" autocomplete="off">
   </label>
-  <div class="glide" id="period" style="--n:3" role="group" aria-label="Period">
+  <h2 class="title" id="title" hidden></h2>
+  <div class="period" id="period" role="group" aria-label="Period">
     <button data-days="1">Today</button><button data-days="7">Weekly</button><button data-days="30">Monthly</button>
   </div>
-</div></div>
-<div class="wrap">
-  <div class="chips" id="chips" role="group" aria-label="Topic">
+  <div class="tabs" id="topics" role="group" aria-label="Topic">
     <button data-topic="">All</button><button data-topic="connectors">Connectors</button><button data-topic="productivity">Productivity</button><button data-topic="earning">Earning</button><button data-topic="general">General</button>
   </div>
-  <p class="count" id="count" role="status"></p>
+  <div class="status" id="status"><p role="status"><span id="count"></span><span id="updated">Loading stories</span></p><button id="refresh">Refresh</button></div>
   <main id="list"></main>
   <section id="settings" hidden>
-    <div class="card"><h3>Theme</h3><div class="themes" id="themes" role="group" aria-label="Theme"></div></div>
-    <div class="card"><button class="switch" id="sound" role="switch"><span><b>3D sound</b>Best with headphones</span><i></i></button></div>
+    <button class="switch" id="sound" role="switch"><span><b>3D sound</b>Soft sounds that move around you. Best with headphones.</span><i></i></button>
+    <div class="about"><b>How stories are ranked</b><p>Topic counts for 40 points, source for 30, freshness for 20 and reports from other sites for 10. A high score does not prove a story is true.</p></div>
+    <div class="about"><b>Your data</b><p>Saved stories and ticked steps stay on this device. Photos load from each publisher’s own site.</p></div>
   </section>
 </div>
 <nav aria-label="Main">
@@ -50,11 +42,8 @@ try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('
   <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
 </nav>
 <dialog id="sheet" aria-labelledby="headline">
-  <div class="bar">
-    <button class="icon" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <button class="icon" id="save"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20z"/></svg></button>
-  </div>
-  <div id="detail"></div>
+  <div class="bar"><button id="close">Close</button><button id="save">Save</button></div>
+  <article class="article" id="detail"></article>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>
