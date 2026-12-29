@@ -26,6 +26,7 @@
   <header><h1>Own News</h1><p id="date"></p>
     <div class="language" role="group" aria-label="Language"><button data-language="en" lang="en" translate="no">EN</button><button data-language="bn" lang="bn" translate="no">বাংলা</button></div>
   </header>
+  <div id="name" hidden><canvas id="dots" aria-hidden="true"></canvas></div>
   <section id="intro" hidden>
     <h2>Make money with AI skills</h2>
     <p>Checked AI news, simple guides and ready prompts. You do not need to know AI. No income is guaranteed.</p>
@@ -84,12 +85,10 @@
     <p class="note">Only add servers you trust. A connected server can read data and take actions for you. <a href="https://support.claude.com/en/articles/11175166" target="_blank" rel="noopener noreferrer">Official guide</a></p>
   </section>
   <section id="settings" hidden>
-    <button class="switch" id="motion" role="switch"><span><b>Dots animation</b>Dots that gather into a name on the About page.</span><i></i></button>
+    <button class="switch" id="motion" role="switch"><span><b>Dots animation</b>Dots that form a word at the top of each page.</span><i></i></button>
     <button class="switch" id="sound" role="switch"><span><b>3D sound</b>Soft sounds that move around you. Best with headphones.</span><i></i></button>
   </section>
   <section id="about" class="text" hidden>
-    <canvas id="dots" aria-hidden="true" hidden></canvas>
-    <div id="name" hidden></div>
     <p class="lede">Own News is made by Rohanul. Its aim is to help people earn money with AI skills, even if they have never used AI. It is free for everyone.</p>
     <h3>How stories are chosen</h3>
     <p>The app reads public news feeds twice a day, at about 7 in the morning and 7 in the evening in London. A story is shown only if a known source wrote it or another site reports it too. This does not prove that a story is true.</p>
