@@ -4,6 +4,8 @@ import {MODELS, APPS, buildPrompt, claudeFor} from './claude.js';
 import {showDots} from './dots.js';
 import {cover} from './covers.js';
 import {t, language, setLanguage} from './text.js';
+import {PATHS, SOURCE, PROMPT_NAMES, OFFER_PROMPT, PLAN, PLAN_END} from './earn.js';
+import {wordsIn} from './words.js';
 
 const $ = id => document.getElementById(id);
 // Saved stories, ticked steps and settings stay on this device only.
@@ -20,16 +22,18 @@ const PARTS = [t`Topic`, t`Source`, t`Freshness`, t`Other reports`], MAX = [40, 
 const TOPIC = {connectors: t`Plugins and connectors`, earning: t`Earning`, productivity: t`Productivity`, general: t`General AI news`};
 const TRUST = {30: t`Official company source`, 20: t`Established publisher`, 5: t`Site not rated, so check it yourself`};
 const SWOT = {strengths: t`Strengths`, weaknesses: t`Weaknesses`, opportunities: t`Opportunities`, threats: t`Threats`};
-const TITLES = {claude: t`Use it with Claude`, saved: t`Saved`, settings: t`Settings`, about: t`About`};
+const TITLES = {earn: t`Earn with AI skills`, claude: t`Use it with Claude`, saved: t`Saved`, settings: t`Settings`, about: t`About`};
 // Which kinds of story each tab shows. The first tab holds only stories you can act on.
-const KINDS = {'': ['connectors', 'productivity'], connectors: ['connectors'], productivity: ['productivity'], earning: ['earning'], general: ['general', 'problem']};
-const PAGES = ['claude', 'settings', 'about']; // views that are not a list of stories
+const KINDS = {'': ['connectors', 'productivity'], connectors: ['connectors'], productivity: ['productivity'], general: ['general', 'problem']};
+const PAGES = ['earn', 'claude', 'settings', 'about']; // views that are not a list of stories
 const EMPTY = {
   news: [t`No story passed the checks on this topic in this period.`, t`Show the last 30 days`, () => { state.days = 30; render(); }],
+  earning: [t`No checked news about earning skills in this period. The guides work without news.`, t`Open the Earn guides`, () => go('earn')],
   search: [t`No stories match. Try one word, such as \u201cGmail\u201d.`],
   saved: [t`Nothing saved yet. Open a story and tap Save.`, t`Browse news`, () => go('news')],
 };
 const LOCALE = {en: 'en-GB', bn: 'bn-BD'}[language];
+const PATH_ART = {video: 'Video and images', social: 'Marketing and sales', web: 'Coding', shop: 'Earning'};
 const state = {view: 'news', days: 1, topic: '', limit: PAGE};
 let news = {stories: []};
 
@@ -91,8 +95,8 @@ function matches() {
   }
   const cutoff = Date.now() - state.days * DAY;
   return news.stories.filter(s => {
-    const {kind, verified} = advise(s);
-    return verified && KINDS[state.topic].includes(kind) && new Date(s.date) > cutoff;
+    const {kind, verified, path} = advise(s);
+    return verified && (state.topic === 'earning' ? kind === 'earning' || path : KINDS[state.topic].includes(kind)) && new Date(s.date) > cutoff;
   });
 }
 function press(selector, key, value) {
@@ -139,8 +143,8 @@ function render() {
     $('list').append(el('button', {className: 'more', onclick: () => { Object.assign(state, {days: next, limit: PAGE}); render(); scrollTo(0, 0); }}, next === 7 ? t`See the whole week` : t`See the whole month`));
   }
   if (!found.length && (news.updated || state.view === 'saved')) {
-    const [text, action, onclick] = EMPTY[state.view];
-    $('list').append(el('div', {className: 'empty'}, text, ...(action && !(state.view === 'news' && state.days === 30) ? [el('button', {onclick}, action)] : [])));
+    const [text, action, onclick] = state.view === 'news' && state.topic === 'earning' ? EMPTY.earning : EMPTY[state.view];
+    $('list').append(el('div', {className: 'empty'}, text, ...(action && !(state.view === 'news' && state.topic !== 'earning' && state.days === 30) ? [el('button', {onclick}, action)] : [])));
   }
 }
 function go(view) {
@@ -157,7 +161,8 @@ function promptPanel(story, advice) {
     part(t`Paste this in Claude`, el('p', {}, el('b', {}, t`Use ${model.name}.`), ' ' + reason), copyBox(prompt), link([t`Open Claude`, 'https://claude.ai/new'], 'inline')),
     ...(app ? [part(t`Connect first: ${app.name}`, el('p', {}, t`In Claude, open Customize, then Connectors. Find ${app.name} and tap Connect. You do this once.`), link([t`Open Claude connectors`, 'https://claude.ai/customize/connectors'], 'inline'))] : []),
     ...(command ? [part(t`Connect command from the article`, el('p', {}, t`For Claude Code. The app found it on the publisher\u2019s page and has not tested it, so let the prompt check it first.`), copyBox(command, t`Copy command`))] : []),
-    part(t`Why this story is here`, list(advice.checks)));
+    part(t`Why this story is here`, list(advice.checks)),
+    link([t`Report a problem with this story`, 'https://github.com/Bhubon78/ai-news/issues/new?title=' + encodeURIComponent('Problem: ' + story.title) + '&body=' + encodeURIComponent(story.link + '\n\nWhat is wrong?\n')], 'inline'));
 }
 function stepsPanel(story, steps) {
   const done = new Set(ticks[story.link]);
@@ -171,24 +176,11 @@ function stepsPanel(story, steps) {
       stored('ticks', ticks);
       update();
     }});
-    return el('li', {className: 'step'}, el('span', {className: 'number', 'aria-hidden': 'true'}, t`${i + 1}`), el('div', {}, el('h3', {}, step.title), el('p', {}, step.text), el('small', {}, step.why), ...(step.link ? [link(step.link)] : [])), el('label', {}, box));
+    return el('li', {className: 'step'}, el('span', {className: 'number', 'aria-hidden': 'true'}, t`${i + 1}`), el('div', {}, el('h3', {}, step.title), el('p', {}, step.text), ...(step.why ? [el('small', {}, step.why)] : []), ...(step.link ? [link(step.link)] : [])), el('label', {}, box));
   })));
 }
-function open(story) {
-  const advice = advise(story), {verdict, overview, steps, swot} = advice;
-  const {date, source} = story;
-  const details = [TOPIC[story.topic], TRUST[story.parts[1]], new Date(date).toLocaleString(LOCALE, {dateStyle: 'medium', timeStyle: 'short'}),
-    story.also.length ? t`Similar story at ${story.also.join(', ')}` : t`No similar story found`];
-  const note = t`Written from set rules using the headline, summary and source. The app has not read the full story.`;
-  const panels = {
-    [t`Prompt`]: () => promptPanel(story, advice),
-    [t`Overview`]: () => el('div', {className: 'overview'}, part(t`Who is it for?`, el('p', {}, overview.who + t`.`)), part(t`Why would you need it?`, el('p', {}, overview.why)), part(t`What can you do with it?`, list(overview.can)), el('p', {className: 'note'}, note)),
-    [t`Steps`]: () => stepsPanel(story, steps),
-    [t`SWOT`]: () => el('div', {}, el('div', {className: 'swot'}, ...Object.entries(SWOT).map(([key, name]) => part(name, ...swot[key].map(line => el('p', {}, line))))), el('p', {className: 'note'}, note)),
-    [t`Score`]: () => el('div', {className: 'score'}, el('p', {className: 'total'}, el('b', {}, t`${story.score}`), ' ', t`out of 100`),
-      el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('dt', {}, name), el('dd', {className: 'points'}, t`${story.parts[i]} of ${MAX[i]}`), el('dd', {}, details[i]), varied(el('i'), '--done', story.parts[i] / MAX[i])))),
-      el('p', {className: 'note'}, t`A high score does not prove a story is true.`)),
-  };
+// The panel that slides in, used for a story and for an Earn guide.
+function openSheet(head, panels) {
   const names = Object.keys(panels);
   const panel = el('div', {id: 'panel', className: 'panel', role: 'tabpanel'});
   const tabs = el('div', {className: 'tabs', role: 'tablist'});
@@ -205,9 +197,49 @@ function open(story) {
     const next = tabs.children[(names.indexOf(document.activeElement.textContent) + move + names.length) % names.length];
     next.focus(); next.click();
   };
-  $('detail').replaceChildren(art(story, advice), el('h2', {id: 'headline'}, story.title), meta(story, advice), ...(story.summary ? [el('p', {className: 'intro'}, story.summary)] : []),
-    el('p', {className: 'reason'}, el('b', {}, verdict[0] + t`.` + ' '), verdict[1]), link([t`Read at ${source}`, story.link], 'button'), tabs, panel);
-  show(t`Prompt`);
+  $('detail').replaceChildren(...head, tabs, panel);
+  show(names[0]);
+  history.pushState({sheet: true}, '');
+  $('sheet').showModal();
+  $('sheet').scrollTop = 0;
+}
+// "In simple words": what the subject is good for, and the meaning of any hard word in the story.
+function simply(story, {kind, overview}) {
+  const usable = kind === 'connectors' || kind === 'productivity', words = wordsIn(`${story.title} ${story.summary}`);
+  return el('section', {className: 'simple'}, el('h3', {}, t`In simple words`), el('p', {}, overview.why, ...(usable ? [' ' + t`Example: ${overview.can[0].toLowerCase()}.`] : [])),
+    ...(words.length ? [el('dl', {}, ...words.map(([word, , meaning]) => el('div', {}, el('dt', {}, t(word)), el('dd', {}, t(meaning)))))] : []));
+}
+function openPath(path) {
+  const plan = PLAN.map(([title, day], i) => ({title: `${t(day)}: ${t(title)}`, text: t(path.plan[i] ?? PLAN_END[i - 3])}));
+  $('save').hidden = true;
+  openSheet([cover(PATH_ART[path.id], path.id), el('h2', {id: 'headline'}, t(path.name)), el('p', {className: 'reason'}, t(path.offer) + t`.`)], {
+    [t`7-day plan`]: () => stepsPanel({link: 'earn:' + path.id}, plan),
+    [t`Prompts`]: () => el('div', {className: 'overview'}, ...[...path.prompts, OFFER_PROMPT].map((goal, i) => part(`${t`${i + 1}`}. ${t(PROMPT_NAMES[i])}`, copyBox(buildPrompt(goal, ''))))),
+    [t`Money and risk`]: () => el('div', {className: 'overview'}, part(t`Who pays?`, el('p', {}, t(path.buyers) + t`.`)),
+      part(t`Is there demand?`, el('p', {}, t(path.demand) + ' ' + t`This covers paid work for US clients on one site. It does not show what you will earn.`), link([t`See the source`, SOURCE], 'inline')),
+      part(t`What does it cost?`, el('p', {}, t(path.cost))), part(t`What can go wrong?`, el('p', {}, t(path.risk))),
+      part(t`Your real pay`, el('p', {}, t`Money received, minus costs, divided by all your hours. Count the time you spend finding clients too.`)),
+      part(t`Before you take money`, list([t`No income is guaranteed. Many beginners earn nothing at first.`, t`Check the tax and work rules that apply to you.`, t`Be honest about using AI if a client asks or a site requires it.`, t`Never put a client\u2019s private data in an AI app without permission.`, t`Never pay someone to give you a job.`]))),
+  });
+}
+function open(story) {
+  const advice = advise(story), {verdict, overview, steps, swot} = advice;
+  const {date, source} = story;
+  const details = [TOPIC[story.topic], TRUST[story.parts[1]], new Date(date).toLocaleString(LOCALE, {dateStyle: 'medium', timeStyle: 'short'}),
+    story.also.length ? t`Similar story at ${story.also.join(', ')}` : t`No similar story found`];
+  const note = t`Written from set rules using the headline, summary and source. The app has not read the full story.`;
+  const panels = {
+    [t`Prompt`]: () => promptPanel(story, advice),
+    [t`Overview`]: () => el('div', {className: 'overview'}, part(t`Who is it for?`, el('p', {}, overview.who + t`.`)), part(t`Why would you need it?`, el('p', {}, overview.why)), part(t`What can you do with it?`, list(overview.can)), el('p', {className: 'note'}, note)),
+    [t`Steps`]: () => stepsPanel(story, steps),
+    [t`SWOT`]: () => el('div', {}, el('div', {className: 'swot'}, ...Object.entries(SWOT).map(([key, name]) => part(name, ...swot[key].map(line => el('p', {}, line))))), el('p', {className: 'note'}, note)),
+    [t`Score`]: () => el('div', {className: 'score'}, el('p', {className: 'total'}, el('b', {}, t`${story.score}`), ' ', t`out of 100`),
+      el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('dt', {}, name), el('dd', {className: 'points'}, t`${story.parts[i]} of ${MAX[i]}`), el('dd', {}, details[i]), varied(el('i'), '--done', story.parts[i] / MAX[i])))),
+      el('p', {className: 'note'}, t`A high score does not prove a story is true.`)),
+  };
+  $('save').hidden = false;
+  openSheet([art(story, advice), el('h2', {id: 'headline'}, story.title), meta(story, advice), ...(story.summary ? [el('p', {className: 'intro'}, story.summary)] : []),
+    el('p', {className: 'reason'}, el('b', {}, verdict[0] + t`.` + ' '), verdict[1]), simply(story, advice), ...(advice.path ? [el('button', {className: 'path', onclick: () => { $('sheet').onclose = () => { $('sheet').onclose = null; openPath(advice.path); }; history.back(); }}, el('b', {}, t`Skill to earn with: ${t(advice.path.name)}`), ' ', t`Open the guide`)] : []), link([t`Read at ${source}`, story.link], 'button')], panels);
   const mark = () => { const on = story.link in saved; $('save').setAttribute('aria-pressed', on); $('save').textContent = on ? t`Saved` : t`Save`; };
   $('save').onclick = () => {
     if (story.link in saved) delete saved[story.link]; else saved[story.link] = story;
@@ -216,9 +248,6 @@ function open(story) {
     if (state.view === 'saved') render();
   };
   mark();
-  history.pushState({sheet: true}, '');
-  $('sheet').showModal();
-  $('sheet').scrollTop = 0;
 }
 // Closing always goes through history, so the iPhone back swipe closes the story too.
 $('close').onclick = () => history.back();
@@ -260,19 +289,16 @@ $('motion').onclick = () => {
   showSwitches();
 };
 showSwitches();
-$('start').onclick = () => {
-  introSeen = true;
-  stored('intro', {seen: true});
-  render();
-  scrollTo(0, 0);
-};
+const leaveIntro = view => { introSeen = true; stored('intro', {seen: true}); go(view); };
+$('start').onclick = () => leaveIntro('earn');
+$('skip').onclick = () => leaveIntro('news');
 document.querySelectorAll('[data-language]').forEach(b => {
   b.setAttribute('aria-pressed', b.dataset.language === language);
   b.onclick = () => { stored('language', {code: b.dataset.language}); location.reload(); };
 });
 // Links such as #privacy open the About page at that part.
 function followHash() {
-  const target = ['#about', '#privacy', '#contact'].includes(location.hash) && location.hash.slice(1);
+  const target = ['#about', '#terms', '#privacy', '#contact'].includes(location.hash) && location.hash.slice(1);
   if (!target) return;
   Object.assign(state, {view: 'about'});
   render();
@@ -287,6 +313,7 @@ function showBuilt() {
 $('app').append(...APPS.map(app => el('option', {value: app.name}, app.name)));
 $('goal').oninput = $('app').onchange = $('level').onchange = showBuilt;
 showBuilt();
+$('paths').append(...['video', 'social', 'web', 'shop'].map(id => PATHS.find(p => p.id === id)).map(path => el('button', {onclick: () => openPath(path)}, cover(PATH_ART[path.id], path.id), el('h2', {}, t(path.name)), el('p', {}, t(path.offer) + t`.`), el('small', {}, t(path.demand)))));
 $('models').append(...MODELS.map(m => el('section', {}, el('h3', {}, m.name), el('p', {}, t(m.use)), el('small', {}, t(m.example)))));
 $('apps').append(...APPS.map(app => el('details', {}, el('summary', {}, el('b', {}, app.name), t(app.what)), copyBox(app.prompt))));
 $('command').append(copyBox('claude mcp add --transport http NAME https://example.com/mcp', t`Copy command`));

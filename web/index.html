@@ -2,13 +2,13 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Own News: AI news you can use</title>
-<meta name="description" content="AI news for freelancers and small businesses. Each story has a source check, simple steps and a prompt ready for Claude. In English and Bangla.">
+<title>Own News: make money with ai skills</title>
+<meta name="description" content="Checked AI news, simple guides and ready prompts for people who want to earn with AI skills. Free, in English and Bangla. No income is guaranteed.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="canonical" href="https://bhubon78.github.io/ai-news/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Own News: AI news you can use">
-<meta property="og:description" content="AI news for freelancers and small businesses, with a prompt ready for each story.">
+<meta property="og:title" content="Own News: make money with ai skills">
+<meta property="og:description" content="Checked AI news, simple guides and ready prompts. Free, in English and Bangla.">
 <meta property="og:url" content="https://bhubon78.github.io/ai-news/">
 <meta property="og:image" content="https://bhubon78.github.io/ai-news/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,14 +27,15 @@
     <div class="language" role="group" aria-label="Language"><button data-language="en" lang="en" translate="no">EN</button><button data-language="bn" lang="bn" translate="no">বাংলা</button></div>
   </header>
   <section id="intro" hidden>
-    <h2>AI news you can use</h2>
-    <p>For freelancers and small businesses. Every story comes from a known source or from more than one site.</p>
+    <h2>Make money with AI skills</h2>
+    <p>Checked AI news, simple guides and ready prompts. You do not need to know AI. No income is guaranteed.</p>
     <ol>
-      <li>Pick a story that fits your work.</li>
-      <li>Tap Copy prompt.</li>
-      <li>Paste it in Claude. It checks the story and guides you step by step.</li>
+      <li>Choose a skill: video, social media, websites or online selling.</li>
+      <li>Copy a prompt and paste it in Claude.</li>
+      <li>Make one sample, then offer it to a real client.</li>
     </ol>
-    <button class="button" id="start">Start reading</button>
+    <button class="button" id="start">Choose a skill</button>
+    <button class="inline" id="skip">Read the news first</button>
   </section>
   <label class="search" id="searchbox" hidden>
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -49,6 +50,11 @@
   </div>
   <div class="status" id="status"><p role="status"><span id="count"></span><span id="updated">Loading stories</span></p><button id="refresh">Refresh</button></div>
   <main id="list"></main>
+  <section id="earn" hidden>
+    <p class="lede">Four kinds of work that people already pay for. Each guide has a 7-day plan, ready prompts and the risks.</p>
+    <div id="paths"></div>
+    <p class="note">These guides teach skills. They do not promise a job or an income.</p>
+  </section>
   <section id="claude" hidden>
     <p class="lede">Pick a model, connect an app once, then copy a prompt.</p>
     <h2>Build a prompt</h2>
@@ -84,13 +90,26 @@
   <section id="about" class="text" hidden>
     <canvas id="dots" aria-hidden="true" hidden></canvas>
     <div id="name" hidden></div>
-    <p class="lede">Own News is made by Rohanul. It finds AI news that freelancers and small businesses can use, and turns each story into a clear next step.</p>
+    <p class="lede">Own News is made by Rohanul. Its aim is to help people earn money with AI skills, even if they have never used AI. It is free for everyone.</p>
     <h3>How stories are chosen</h3>
-    <p>The app reads public news feeds every hour. A story is shown only if a known source wrote it or another site reports it too. This does not prove that a story is true.</p>
+    <p>The app reads public news feeds twice a day, at about 7 in the morning and 7 in the evening in London. A story is shown only if a known source wrote it or another site reports it too. This does not prove that a story is true.</p>
     <h3>How stories are ranked</h3>
     <p>Topic counts for 40 points, source for 30, freshness for 20 and reports from other sites for 10.</p>
-    <h3>What to keep in mind</h3>
-    <p>The steps and the SWOT come from set rules, not from a person who tested the tool. Nothing here is financial or legal advice. Own News is independent and is not connected to Anthropic or any company in the news.</p>
+    <h3>How advice is written</h3>
+    <p>The explanations, steps and SWOT come from set rules, not from a person who tested the tool. The Earn guides are written once and reviewed when they change.</p>
+    <h2 id="terms">Terms and declarations</h2>
+    <h3>Earnings</h3>
+    <p>Own News does not promise a job, a client or an income. Results depend on your skill, time, costs and demand. Figures about demand describe a market, not what you will earn.</p>
+    <h3>Not professional advice</h3>
+    <p>This is general information, not financial, tax, legal or career advice. Check the rules that apply to you, and ask a qualified person before a big decision.</p>
+    <h3>Use AI with care</h3>
+    <p>AI can be wrong. Check facts, code, prices and rights before you use or sell the result. You are responsible for what you publish or deliver.</p>
+    <h3>No paid places</h3>
+    <p>No company pays to appear here, and there are no affiliate links. If that changes, it will be clearly marked.</p>
+    <h3>Names and stories</h3>
+    <p>Headlines and short summaries belong to their publishers, and each story links to the original. Product names belong to their owners. Own News is independent and is not connected to Anthropic, Upwork or any company in the news.</p>
+    <h3>Corrections</h3>
+    <p>Every story has a link to report a problem. A story that is shown to be wrong will be corrected or removed.</p>
     <h2 id="privacy">Privacy</h2>
     <p>Own News has no accounts, no adverts, no cookies and no visitor tracking.</p>
     <p>Saved stories, ticked steps and settings stay on your device. Deleting the app or clearing the site data removes them.</p>
@@ -100,14 +119,14 @@
     <p>Found a wrong story, or want something removed? Send a message on GitHub. You need a free GitHub account, and the message is public.</p>
     <a class="button" href="https://github.com/Bhubon78/ai-news/issues/new" target="_blank" rel="noopener noreferrer">Send feedback</a>
   </section>
-  <footer><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></footer>
+  <footer><button data-view="settings">Settings</button><a href="#about">About</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></footer>
 </div>
 <nav aria-label="Main">
   <button data-view="news"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M8 9h5M8 13h5"/></svg>News</button>
+  <button data-view="earn"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 6-7M15 7h4v4"/></svg>Earn</button>
   <button data-view="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search</button>
   <button data-view="claude"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/></svg>Claude</button>
   <button data-view="saved"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20z"/></svg>Saved</button>
-  <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
 </nav>
 <dialog id="sheet" aria-labelledby="headline">
   <div class="bar"><button id="close">Close</button><button id="save">Save</button></div>

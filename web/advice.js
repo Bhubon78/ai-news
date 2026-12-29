@@ -1,4 +1,5 @@
 import {t} from './text.js';
+import {pathFor} from './earn.js';
 
 // Explains a story from fixed rules: who it is for, why, what to do, the steps and a SWOT.
 // Words between t`...` are translated in bn.js.
@@ -112,5 +113,5 @@ export function advise(story) {
     sites > 1 ? t`Also reported by ${story.also.join(', ')}.` : t`No other site in the app reports it yet, so the prompt asks Claude to find a second source.`,
     ...(story.page?.opened ? [t`The page opened when the app checked it.`] : []),
   ];
-  return {kind, verified, checks, task: use.prompt, use: use.name, verdict, overview, steps, swot};
+  return {kind, verified, checks, path: usable ? pathFor(story.title) : undefined, task: use.prompt, use: use.name, verdict, overview, steps, swot};
 }
