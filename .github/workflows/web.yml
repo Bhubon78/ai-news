@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+      - run: node --test web/advice.test.mjs
       - run: python3 web/fetch_news.py --test
       - run: python3 web/fetch_news.py web/news.json
       - uses: actions/upload-pages-artifact@v3

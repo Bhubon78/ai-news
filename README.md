@@ -14,7 +14,7 @@ A high score does not prove a story is true. Money claims are always marked "unp
 ## Web app
 
 The `web` folder is a Home Screen web app. GitHub collects the news every hour and publishes it to GitHub Pages.
-News sources are listed in `web/fetch_news.py`.
+News sources are listed in `web/fetch_news.py`. The steps and SWOT rules are in `web/advice.js`.
 
 ## Run the iPhone and Mac app
 

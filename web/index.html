@@ -15,13 +15,23 @@
 <style>
 @font-face{font-family:Schibsted;src:url(font.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{color-scheme:light dark;--ground:#F1F4FA;--sheet:#fff;--ink:#10204A;--quiet:#56628A;--line:#D5DCEC;--blue:#1D45E8;--track:#DCE3F2;
- --topic:#1D45E8;--source:#0A9384;--fresh:#F0A000;--reports:#B044CF;--warn:#8A4B00;--warn-bg:#FFEBC7}
+ --topic:#1D45E8;--source:#0A9384;--fresh:#F0A000;--reports:#B044CF;--warn:#8A4B00;--warn-bg:#FFEBC7cc;
+ --glass:#ffffff8c;--bar:#ffffffdb;--sheet-glass:#f7f9ffd9;--edge:#ffffffd9;--a:#8FB0FF;--b:#8FE6DA;--c:#FFDF9A;--d:#E6B8F5}
 @media (prefers-color-scheme:dark){:root{--ground:#0B1430;--sheet:#132046;--ink:#EDF1FF;--quiet:#A3B0D8;--line:#26355F;--blue:#8FA8FF;--track:#26355F;
- --topic:#7F9BFF;--source:#35C7B5;--fresh:#FFBE3D;--reports:#D88AF0;--warn:#FFD58A;--warn-bg:#3D2E12}}
+ --topic:#7F9BFF;--source:#35C7B5;--fresh:#FFBE3D;--reports:#D88AF0;--warn:#FFD58A;--warn-bg:#3D2E12cc;
+ --glass:#1b2a5a80;--bar:#0f1a3ddb;--sheet-glass:#0f1a3de0;--edge:#ffffff24;--a:#2447C9;--b:#0B6F70;--c:#6B4A12;--d:#66308A}}
 *{box-sizing:border-box;margin:0}
-body{background:var(--ground);color:var(--ink);font:400 1rem/1.45 Schibsted,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{background:var(--ground);min-height:100dvh;color:var(--ink);font:400 1rem/1.45 Schibsted,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* Slow colour behind the glass. Only transform moves, so it stays smooth on a phone. */
+.sky{position:fixed;inset:-20%;z-index:-1;pointer-events:none}
+.sky i{position:absolute;width:85vmax;height:85vmax;border-radius:50%;opacity:.75;animation:drift 26s ease-in-out infinite alternate;will-change:transform}
+.sky i:nth-child(1){left:-25%;top:-18%;background:radial-gradient(closest-side,var(--a),transparent)}
+.sky i:nth-child(2){right:-30%;top:8%;background:radial-gradient(closest-side,var(--d),transparent);animation-duration:33s;animation-delay:-9s}
+.sky i:nth-child(3){left:-20%;bottom:-22%;background:radial-gradient(closest-side,var(--b),transparent);animation-duration:38s;animation-delay:-20s}
+.sky i:nth-child(4){right:-25%;bottom:-28%;background:radial-gradient(closest-side,var(--c),transparent);animation-duration:30s;animation-delay:-14s}
+@keyframes drift{to{transform:translate3d(14vmax,10vmax,0) scale(1.15)}}
 .wrap{max-width:44rem;margin:auto;padding:calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 6.5rem)}
 
 .top{display:flex;align-items:center;gap:.75rem}
@@ -34,17 +44,22 @@ h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .period button{min-height:44px;padding:0;color:var(--quiet);font-weight:600;border-bottom:3px solid transparent}
 .period [aria-pressed=true]{color:var(--ink);border-color:var(--blue)}
 
-.story{display:block;width:100%;text-align:left;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.story{display:block;width:100%;text-align:left;padding:1rem 1.1rem;margin-bottom:.6rem;border:1px solid var(--edge);border-radius:18px;background:var(--glass);transition:scale .18s}
+.story:active{scale:.98}
 .story h2{font-size:1.125rem;font-weight:700;line-height:1.28;letter-spacing:-.01em;text-wrap:pretty;overflow-wrap:anywhere}
 .by{display:flex;justify-content:space-between;gap:1rem;color:var(--quiet);font-size:.875rem;margin-bottom:.3rem}
 .by b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.by span{flex:none}
 .why{display:flex;align-items:center;gap:.75rem;margin-top:.7rem;font-size:.875rem;color:var(--quiet)}
 .why strong{font-size:1.0625rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .strip{flex:0 0 38%;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--track)}
-.strip i{box-shadow:inset -1.5px 0 var(--ground)}
+.strip i{box-shadow:inset -1.5px 0 var(--ground);transform-origin:left}
+.enter .strip i,dialog .strip i{animation:grow .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*110ms + 150ms)}
+@keyframes grow{from{transform:scaleX(0)}}
 .p0{background:var(--topic)}.p1{background:var(--source)}.p2{background:var(--fresh)}.p3{background:var(--reports)}
 .money{color:var(--warn);font-weight:600}
-.lead{background:#1D45E8;color:#fff;border:0;border-radius:22px 22px 22px 4px;padding:1.35rem 1.25rem 1.25rem;margin-bottom:.4rem}
+.lead{background:linear-gradient(150deg,#1D45E8f0,#1b3fd8d9 60%,#3b2fc4d9);color:#fff;border-color:#ffffff59;border-radius:26px;padding:1.35rem 1.25rem 1.25rem;margin-bottom:.9rem;box-shadow:0 18px 40px -18px #1D45E8b3}
+.lead h2 span{display:inline-block;animation:word .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*45ms)}
+@keyframes word{from{opacity:0;transform:translateY(.55em);filter:blur(6px)}}
 .lead h2{font-size:clamp(1.65rem,7.4vw,2.35rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;margin:.5rem 0 1.1rem}
 .lead .by,.lead .why,.lead strong,.lead .money{color:#fff}
 .lead .strip{background:#ffffff38}.lead .strip i{box-shadow:inset -1.5px 0 #1D45E8}
@@ -52,21 +67,21 @@ h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .note{padding:3rem 0;color:var(--quiet);text-align:center;text-wrap:balance}
 .note button{display:block;margin:1rem auto 0;min-height:44px;padding:0 1.25rem;border-radius:22px;background:#1D45E8;color:#fff;font-weight:700}
 
-nav{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:1px solid var(--line);padding:.35rem max(.5rem,calc(50vw - 22rem)) calc(env(safe-area-inset-bottom) + .35rem);display:flex}
-nav button{flex:1;min-height:52px;padding:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:.75rem;font-weight:600;color:var(--quiet)}
+nav{position:fixed;inset:auto .75rem calc(env(safe-area-inset-bottom)*.6 + .75rem);max-width:30rem;margin:auto;border-radius:32px;padding:.3rem;display:flex;background:var(--bar);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 10px 30px -12px #0b143066}
+nav::before{content:"";position:absolute;inset:.3rem auto .3rem .3rem;width:calc((100% - .6rem)/4);border-radius:28px;background:var(--glass);border:1px solid var(--edge);transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+nav button{position:relative;flex:1;min-height:52px;padding:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:.75rem;font-weight:600;color:var(--quiet)}
 nav [aria-pressed=true]{color:var(--blue)}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-dialog{border:0;padding:0;color:var(--ink);background:var(--sheet);width:100%;max-width:none;max-height:none;height:92dvh;margin:auto 0 0;border-radius:22px 22px 0 0;overscroll-behavior:contain}
-dialog::backdrop{background:#060C20a6}
-dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{translate:0 100%}}
+dialog{border:0;padding:0;color:var(--ink);background:var(--sheet-glass);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);width:100%;max-width:none;max-height:none;height:92dvh;margin:auto 0 0;border-radius:22px 22px 0 0;overscroll-behavior:contain}
+dialog::backdrop{background:#060C2066}
+dialog[open]{animation:up .42s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{translate:0 100%}}
 body:has(dialog[open]){overflow:hidden}
-.bar{position:sticky;top:0;background:var(--sheet);display:flex;justify-content:flex-end;padding:.5rem .75rem 0}
+.bar{display:flex;justify-content:flex-end;padding:.5rem .75rem 0}
 .bar button{width:44px;height:44px;display:grid;place-items:center}
 .body{padding:0 1.25rem 2rem}
 .body>h2{font-size:1.65rem;font-weight:800;line-height:1.14;letter-spacing:-.025em;margin:.35rem 0 .8rem;overflow-wrap:anywhere}
 .body h3{font-size:1.125rem;font-weight:800;margin:1.9rem 0 .8rem}
-.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:.8rem 1rem;margin-top:1rem;font-weight:600}
 .body .strip{height:16px;border-radius:8px;margin-bottom:.5rem}.body .strip i{box-shadow:inset -2px 0 var(--sheet)}
 dl div{display:grid;grid-template-columns:12px 1fr auto;column-gap:.7rem;align-items:baseline;padding:.6rem 0;border-bottom:1px solid var(--line)}
 dl i{width:12px;height:12px;border-radius:4px}dt{font-weight:700}
@@ -74,13 +89,27 @@ dd{color:var(--quiet);font-size:.9375rem;grid-column:2}dd.n{grid-area:1/3;color:
 ol{padding:0;list-style:none;counter-reset:s}
 ol li{counter-increment:s;position:relative;padding:0 0 1.1rem 2.75rem}
 ol li::before{content:counter(s);position:absolute;left:0;top:-.15rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--track);font-weight:800;font-size:.9rem;display:grid;place-items:center}
-.go{position:sticky;bottom:0;background:var(--sheet);padding:.75rem 1.25rem calc(env(safe-area-inset-bottom) + .9rem);border-top:1px solid var(--line)}
-.go a{display:grid;place-items:center;min-height:52px;padding:.5rem 1rem;border-radius:26px;background:#1D45E8;color:#fff;font-weight:700;text-decoration:none;text-align:center}
-@media (min-width:48rem){dialog{width:30rem;height:100dvh;margin:0 0 0 auto;border-radius:22px 0 0 22px}@keyframes up{from{translate:100% 0}}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.verdict{display:grid;gap:.15rem;margin:1rem 0;padding:.85rem 1rem;border-radius:16px;background:var(--glass);border:1px solid var(--edge)}
+.verdict b{font-size:1.125rem;font-weight:800}
+.careful{background:var(--warn-bg);color:var(--warn)}
+.tabs{position:sticky;top:.5rem;z-index:1;display:flex;margin:1.25rem 0;padding:4px;border-radius:26px;background:var(--bar);border:1px solid var(--edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.tabs button{flex:1;min-height:44px;border-radius:22px;font-weight:700;color:var(--quiet);transition:background .25s,color .25s}
+.tabs [aria-selected=true]{background:#1D45E8;color:#fff}
+.panel{animation:panel .35s cubic-bezier(.2,.8,.2,1)}@keyframes panel{from{opacity:0;transform:translateY(12px)}}
+ol b{display:block;font-weight:800}
+ol a{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:700;text-underline-offset:3px;overflow-wrap:anywhere}
+.swot{display:grid;gap:.7rem}
+.swot section{padding:.9rem 1rem;border-radius:18px;background:var(--glass);border:1px solid var(--edge);border-left:6px solid var(--mark)}
+.swot h3{margin:0;font-size:1.0625rem}.swot small{display:block;color:var(--quiet);font-size:.875rem;margin-bottom:.45rem}
+.swot ul{padding-left:1.1rem;display:grid;gap:.35rem}
+.how{color:var(--quiet);font-size:.875rem;margin-top:1.1rem}
+@media (min-width:48rem){.swot{grid-template-columns:1fr 1fr}dialog{width:30rem;height:100dvh;margin:0 0 0 auto;border-radius:22px 0 0 22px}@keyframes up{from{translate:100% 0}}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.sky{display:none}:root{--glass:var(--sheet);--bar:var(--sheet);--sheet-glass:var(--sheet);--edge:var(--line)}}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="top">
     <img src="icon.svg" alt="">
@@ -102,19 +131,14 @@ ol li::before{content:counter(s);position:absolute;left:0;top:-.15rem;width:1.8r
 <dialog id="sheet" aria-labelledby="headline">
   <div class="bar"><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="body" id="detail"></div>
-  <div class="go"><a id="read" target="_blank" rel="noopener noreferrer"></a></div>
 </dialog>
-<script>
+<script type="module">
+import {advise} from './advice.js';
 const $ = id => document.getElementById(id);
 const DAY = 864e5, PARTS = ['Topic', 'Source', 'Freshness', 'Other reports'], MAX = [40, 30, 20, 10];
 const TOPIC = {connectors: 'Plugins and connectors', earning: 'Earning', productivity: 'Productivity', general: 'General AI news'};
 const TRUST = {30: 'Official company source', 20: 'Known tech news site', 5: 'Site not rated, so check it yourself'};
-const STEPS = {
-  connectors: ['Open the story. Check that it is available now, in your country and on your plan.', 'Look for Connectors, Plugins or Integrations in that AI app\u2019s settings.', 'Connect one account only, with the least access it offers.', 'Try one small task. Example: \u201cSummarise today\u2019s unread emails.\u201d', 'Keep it if it saved you time. If not, disconnect it.'],
-  earning: ['Open the story. Find out who pays, and what proof is shown.', 'Write down every cost: tools, fees and your time.', 'Do not pay upfront for a course or a \u201cguaranteed\u201d income.', 'Test it small. Example: offer one simple service to one customer.', 'Continue only if you earn more than it costs in money and time.'],
-  productivity: ['Open the story. Pick one task it could make faster for you.', 'Check the price, and whether there is a free version.', 'Time yourself doing that task the normal way.', 'Do it again with the tool, using nothing private.', 'Keep the tool only if it was faster and the result was right.'],
-  general: ['Open the story and read the main point.', 'Ask: does this change a tool I already use?', 'If yes, try the change once. If no, move on.'],
-};
+const SWOT = [['strengths', 'Strengths', 'What is good about it', '--source'], ['weaknesses', 'Weaknesses', 'What it lacks', '--fresh'], ['opportunities', 'Opportunities', 'What you could gain', '--topic'], ['threats', 'Threats', 'What you could lose', '--reports']];
 let news = {stories: []}, days = 1, topic = '';
 
 // Text always goes in as text, never as HTML, because it comes from other sites.
@@ -132,7 +156,7 @@ function ago(date) {
 }
 function strip(story) {
   const bar = el('div', {className: 'strip', ariaHidden: 'true'});
-  story.parts.forEach((points, i) => { if (points) { const s = el('i', {className: 'p' + i}); s.style.width = points + '%'; bar.append(s); } });
+  story.parts.forEach((points, i) => { if (points) { const s = el('i', {className: 'p' + i}); s.style.width = points + '%'; s.style.setProperty('--i', i); bar.append(s); } });
   return bar;
 }
 const byline = s => el('div', {className: 'by'}, el('b', {}, s.source), el('span', {}, ago(s.date)));
@@ -140,11 +164,18 @@ function verdict(s) {
   if (s.topic === 'earning') return el('span', {className: 'money'}, 'Unproven claim');
   return el('span', {}, s.parts[1] === 30 ? 'Official' : s.also.length ? `${s.also.length + 1} sites` : 'One source');
 }
+function wordsOf(title) {
+  return title.split(' ').flatMap((word, i) => {
+    const span = el('span', {}, word);
+    span.style.setProperty('--i', i);
+    return [span, ' '];
+  });
+}
 function row(story, lead) {
   const score = el('strong', {}, String(story.score));
   score.setAttribute('aria-label', `Score ${story.score} out of 100`);
   const button = el('button', {className: 'story' + (lead ? ' lead' : ''), onclick: () => open(story)},
-    byline(story), el('h2', {}, story.title), el('div', {className: 'why'}, score, strip(story), verdict(story)));
+    byline(story), el('h2', {}, ...(lead ? wordsOf(story.title) : [story.title])), el('div', {className: 'why'}, score, strip(story), verdict(story)));
   return button;
 }
 function render() {
@@ -152,6 +183,8 @@ function render() {
   const shown = news.stories.filter(s => (!topic || s.topic === topic) && new Date(s.date) > cutoff);
   document.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === days));
   document.querySelectorAll('[data-topic]').forEach(b => b.setAttribute('aria-pressed', b.dataset.topic === topic));
+  document.querySelector('nav').style.setProperty('--tab', ['', 'connectors', 'earning', 'productivity'].indexOf(topic));
+  $('list').className = 'enter';
   $('list').replaceChildren(...shown.map((s, i) => row(s, i === 0)));
   if (shown.length || !news.updated) return;
   const note = el('div', {className: 'note'}, days === 1 ? 'No stories on this topic in the last 24 hours.' : 'No stories on this topic this week.');
@@ -161,14 +194,45 @@ function render() {
 function open(story) {
   const details = [TOPIC[story.topic], TRUST[story.parts[1]], new Date(story.date).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}),
     story.also.length ? 'Similar story at ' + story.also.join(', ') : 'No similar story found'];
-  $('detail').replaceChildren(byline(story), el('h2', {id: 'headline'}, story.title));
-  if (story.summary) $('detail').append(el('p', {}, story.summary));
-  if (story.topic === 'earning') $('detail').append(el('p', {className: 'warn'}, 'This money claim is unproven. The app cannot check whether you would earn anything.'));
-  $('detail').append(el('h3', {}, `Why it scored ${story.score} out of 100`), strip(story),
-    el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('i', {className: 'p' + i}), el('dt', {}, name), el('dd', {}, details[i]), el('dd', {className: 'n'}, `${story.parts[i]} of ${MAX[i]}`)))),
-    el('h3', {}, 'What to do next'), el('ol', {}, ...STEPS[story.topic].map(step => el('li', {}, step))));
-  $('read').href = story.link;
-  $('read').textContent = `Read at ${story.source}`;
+  const {verdict, steps, swot} = advise(story);
+  const link = ([text, href]) => el('a', {href, target: '_blank', rel: 'noopener noreferrer'}, text);
+  const panels = {
+    Steps: () => el('ol', {}, ...steps.map(s => el('li', {}, el('b', {}, s.title), s.text, ...(s.link ? [el('br'), link(s.link)] : [])))),
+    SWOT: () => el('div', {}, el('div', {className: 'swot'}, ...SWOT.map(([key, name, hint, colour]) => {
+      const box = el('section', {}, el('h3', {}, name), el('small', {}, hint), el('ul', {}, ...swot[key].map(line => el('li', {}, line))));
+      box.style.setProperty('--mark', `var(${colour})`);
+      return box;
+    })), el('p', {className: 'how'}, 'Built from set rules using the headline, summary and source. The app has not read the full story, so check it before you decide.')),
+    Score: () => el('div', {}, strip(story),
+      el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('i', {className: 'p' + i}), el('dt', {}, name), el('dd', {}, details[i]), el('dd', {className: 'n'}, `${story.parts[i]} of ${MAX[i]}`)))),
+      el('p', {className: 'how'}, `Total: ${story.score} out of 100. A high score does not prove a story is true.`)),
+  };
+  const panel = el('div', {id: 'panel', className: 'panel'});
+  panel.setAttribute('role', 'tabpanel');
+  const tabs = el('div', {className: 'tabs'});
+  tabs.setAttribute('role', 'tablist');
+  const names = Object.keys(panels);
+  const show = name => {
+    panel.replaceChildren(panels[name]());
+    panel.setAttribute('aria-label', name);
+    panel.getAnimations().forEach(a => { a.cancel(); a.play(); });
+    for (const tab of tabs.children) { const on = tab.textContent === name; tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; }
+  };
+  for (const name of names) {
+    const tab = el('button', {onclick: () => show(name)}, name);
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', 'panel');
+    tabs.append(tab);
+  }
+  tabs.onkeydown = e => {
+    const move = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (!move) return;
+    const next = tabs.children[(names.indexOf(document.activeElement.textContent) + move + names.length) % names.length];
+    next.focus(); next.click();
+  };
+  $('detail').replaceChildren(byline(story), el('h2', {id: 'headline'}, story.title), ...(story.summary ? [el('p', {}, story.summary)] : []),
+    el('div', {className: 'verdict' + (story.topic === 'earning' ? ' careful' : '')}, el('b', {}, verdict[0]), el('span', {}, verdict[1])), tabs, panel);
+  show('Steps');
   history.pushState({sheet: true}, '');
   $('sheet').showModal();
   $('sheet').scrollTop = 0;
