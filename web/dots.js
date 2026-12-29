@@ -61,12 +61,15 @@ export async function showDots(on) {
   place.hidden = !on;
   if (on && !dots.length) {
     await document.fonts.load('800 100px Schibsted', NAME).catch(() => {});
+    if (!wanted) return; // the page was left while the font loaded
     layout();
   }
+  start = 0;
   update();
 }
 document.addEventListener('visibilitychange', update);
 addEventListener('resize', () => {
   // iPhone Safari changes only the height when its toolbar hides, and that must not restart the name.
-  if (dots.length && innerWidth !== width) { layout(); update(); }
+  if (!dots.length || innerWidth === width) return;
+  if (wanted) { layout(); update(); } else dots = [];
 });
