@@ -45,6 +45,23 @@ def parse_date(text):
     return date if date.tzinfo else date.replace(tzinfo=timezone.utc)
 
 
+def photo(item):
+    """The picture a feed offers with a story, if there is one."""
+    best, width = "", 0
+    for node in item.iter():
+        tag, url, size = node.tag.split("}")[-1], node.get("url", ""), node.get("width") or "0"
+        is_image = tag == "thumbnail" or node.get("medium") == "image" or node.get("type", "").startswith("image/")
+        if is_image and url.startswith("https://") and (not best or size.isdigit() and int(size) > width):
+            best, width = url, int(size) if size.isdigit() else 0
+    if best:
+        return best
+    for tag in re.findall(r"<img\b[^>]*>", html.unescape(" ".join(item.itertext()))):
+        source = re.search(r"\bsrc=[\"'](https://[^\"']+)", tag)
+        if source and not re.search(r"(width|height)=[\"']?1\b|\.svg|\.gif|emoji|avatar|badge", tag):  # skip tracking dots and icons
+            return html.unescape(source[1])
+    return ""
+
+
 def parse(data, name, trust, broad=False):
     articles = []
     for item in ET.fromstring(data).iter():
@@ -68,7 +85,7 @@ def parse(data, name, trust, broad=False):
         summary = plain(field.get("description") or field.get("summary") or field.get("content"))[:400]
         if broad and not AI_NAME.search(f"{title} {summary}"):
             continue
-        articles.append({"title": title, "summary": summary, "link": link, "date": date, "source": name, "trust": trust})
+        articles.append({"title": title, "summary": summary, "link": link, "date": date, "source": name, "trust": trust, "image": photo(item)})
     return articles
 
 
@@ -145,6 +162,12 @@ def test():
     atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html">Hi &lt;b&gt;there&lt;/b&gt;</title><link href="https://b.com"/><published>2026-12-28T09:00:00Z</published></entry></feed>'
     assert parse(atom, "V", 20)[0]["title"] == "Hi there"
 
+    pictures = '<rss xmlns:media="http://search.yahoo.com/mrss/"><item><title>A</title><link>https://a.com/1</link><pubDate>Mon, 28 Dec 2026 09:00:00 GMT</pubDate>{}</item></rss>'
+    for markup, expected in [('<media:content url="https://i.com/s.jpg" medium="image" width="100"/><media:content url="https://i.com/l.jpg" medium="image" width="900"/>', "https://i.com/l.jpg"),
+                             ('<description>&lt;img width="1" src="https://i.com/dot"&gt;&lt;img src="https://i.com/a.jpg?x=1&amp;amp;y=2"&gt;</description>', "https://i.com/a.jpg?x=1&y=2"),
+                             ('<enclosure url="http://i.com/a.jpg" type="image/jpeg"/>', "")]:
+        assert parse(pictures.format(markup), "x", 5)[0]["image"] == expected, markup
+
     def article(title, source, trust, hours=1):
         return {"title": title, "summary": "", "link": f"https://x.com/{title}/{source}", "date": now - timedelta(hours=hours), "source": source, "trust": trust}
 
@@ -173,6 +196,7 @@ def main(output):
     with open(output, "w") as file:
         json.dump({"updated": now.isoformat(), "failed": failed, "feeds": len(SOURCES), "stories": stories}, file)
     print({s["name"]: len(a or []) for s, a in zip(SOURCES, results)})
+    print({s["name"]: f"{sum(bool(x['image']) for x in a or [])}/{len(a or [])}" for s, a in zip(SOURCES, results)})
     print(f"TOTAL {len(stories)} stories, {len(history)} from history, {Path(output).stat().st_size} bytes")
     for story in stories[:60]:
         print("STORY", json.dumps(story))
