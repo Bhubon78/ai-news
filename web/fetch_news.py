@@ -108,6 +108,8 @@ def load(source):
 # Only commands that add a web address are kept. Ones that run a program on your computer are ignored.
 MCP_COMMAND = re.compile(r"claude mcp add(?: (?:--transport|-t|--scope|-s) \w+)* [\w-]+(?: (?:--transport|-t|--scope|-s) \w+)* https://[\w./-]+")
 
+US_ONLY = re.compile(r"\b(?:US|U\.S\.)[- ]only\b|\b[Oo]nly (?:[\w-]+ ){0,5}(?:in |to |for )?(?:the )?(?:US|U\.S\.|United States|American)\b|\b(?:limited|restricted) to (?:[\w-]+ ){0,3}(?:US|U\.S\.|United States)\b")
+
 
 def read_page(story):
     """Opens the story to check that it still exists, and looks for a connect command in it."""
@@ -118,7 +120,7 @@ def read_page(story):
     except Exception:
         return {}
     command = MCP_COMMAND.search(page)
-    return {"opened": True, **({"command": command[0]} if command else {})}
+    return {"opened": True, **({"command": command[0]} if command else {}), **({"us_only": True} if US_ONLY.search(page) else {})}
 
 
 def load_history():
@@ -202,6 +204,8 @@ def test():
     assert rank([article("Old news", "x", 30, 24 * 20)], now)[0]["parts"][2] == 0
     assert MCP_COMMAND.search("Run claude mcp add --transport http placecall https://api.x.com/mcp now")[0].endswith("https://api.x.com/mcp")
     assert not MCP_COMMAND.search("claude mcp add bad -- npx -y bad-package")
+    assert all(US_ONLY.search(t) for t in ("It only calls US numbers", "a US-only launch", "available only in the United States"))
+    assert not US_ONLY.search("Only a few of us know this. The US launch is next.")
     fresh = article("Gmail connector", "OpenAI", 30)
     assert rank([fresh, {**fresh, "page": {"opened": True}}], now)[0]["page"] == {"opened": True}, "a page is read only once"
     print("tests passed")
@@ -226,7 +230,7 @@ def main(output):
         json.dump({"updated": now.isoformat(), "failed": failed, "feeds": len(SOURCES), "stories": stories}, file)
     print({s["name"]: len(a or []) for s, a in zip(SOURCES, results)})
     print({s["name"]: f"{sum(bool(x['image']) for x in a or [])}/{len(a or [])}" for s, a in zip(SOURCES, results)})
-    print("PAGES", len(unread), "read,", sum("opened" in s["page"] for s in unread), "opened,", sum("command" in s["page"] for s in unread), "with a command")
+    print("PAGES", len(unread), "read,", sum("opened" in s["page"] for s in unread), "opened,", sum("command" in s["page"] for s in unread), "with a command,", [s["title"][:50] for s in unread if "us_only" in s["page"]])
     print(f"TOTAL {len(stories)} stories, {len(history)} from history, {Path(output).stat().st_size} bytes")
     for story in stories:
         print("STORY", json.dumps(story))

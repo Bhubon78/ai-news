@@ -131,6 +131,10 @@ function render() {
   $('count').textContent = found.length ? `${found.length} ${found.length === 1 ? 'story' : 'stories'}` : '';
   $('list').replaceChildren(...arrange(shown).map((s, i) => row(s, i === 0 && state.view === 'news')));
   if (found.length > shown.length) $('list').append(el('button', {className: 'more', onclick: () => { state.limit += PAGE; render(); }}, 'Show more stories'));
+  if (state.view === 'news' && found.length && !state.topic && state.days < 30 && found.length <= shown.length) {
+    const next = state.days === 1 ? 7 : 30;
+    $('list').append(el('button', {className: 'more', onclick: () => { Object.assign(state, {days: next, limit: PAGE}); render(); scrollTo(0, 0); }}, next === 7 ? 'See the whole week' : 'See the whole month'));
+  }
   if (!found.length && (news.updated || state.view === 'saved')) {
     const [text, action, onclick] = EMPTY[state.view];
     $('list').append(el('div', {className: 'empty'}, text, ...(action && !(state.view === 'news' && state.days === 30) ? [el('button', {onclick}, action)] : [])));
