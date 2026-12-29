@@ -15,10 +15,21 @@ test('money claims are never recommended', () => {
 test('problems get their own steps', () => {
   assert.equal(advise(story('MCP server flaw found', 'connectors', 30)).verdict[0], 'Check first');
 });
+test('reports are not recommended as tools', () => {
+  for (const title of ['Russia lured foreigners using AI tools', 'Anthropic faces criticism over Claude apps', 'Trump signs AI tools bill']) assert.equal(advise(story(title, 'productivity', 20)).verdict[0], 'Good to know', title);
+});
+test('different subjects get different advice', () => {
+  const email = advise(story('Claude gets a Gmail connector', 'connectors')), code = advise(story('Copilot plugin for JetBrains', 'connectors'));
+  assert.equal(email.use, 'Email and calendar');
+  assert.equal(code.use, 'Coding');
+  assert.notDeepEqual(email.steps[3], code.steps[3]);
+  assert.notDeepEqual(email.swot.opportunities, code.swot.opportunities);
+});
 test('every kind of story has full advice', () => {
   for (const topic of ['connectors', 'productivity', 'earning', 'general']) for (const trust of [5, 20, 30]) for (const also of [[], ['B']]) {
-    const {steps, swot} = advise(story('News', topic, trust, also));
-    assert.ok(steps.length >= 3 && steps.every(s => s.title && s.text));
+    const {steps, swot, overview} = advise(story('News', topic, trust, also));
+    assert.ok(overview.who && overview.why && overview.can.length === 3);
+    assert.ok(steps.length >= 3 && steps.every(s => s.title && s.text && s.why));
     assert.ok(Object.values(swot).every(list => list.length >= 1));
   }
 });
