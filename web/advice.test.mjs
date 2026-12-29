@@ -15,6 +15,9 @@ test('money claims are never recommended', () => {
 test('problems get their own steps', () => {
   assert.equal(advise(story('MCP server flaw found', 'connectors', 30)).verdict[0], 'Check first');
 });
+test('reports are not recommended as tools', () => {
+  for (const title of ['Russia lured foreigners using AI tools', 'Anthropic faces criticism over Claude apps', 'Trump signs AI tools bill']) assert.equal(advise(story(title, 'productivity', 20)).verdict[0], 'Good to know', title);
+});
 test('different subjects get different advice', () => {
   const email = advise(story('Claude gets a Gmail connector', 'connectors')), code = advise(story('Copilot plugin for JetBrains', 'connectors'));
   assert.equal(email.use, 'Email and calendar');

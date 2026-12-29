@@ -1,4 +1,5 @@
 """Collects AI news, ranks it and writes news.json. Usage: fetch_news.py OUTPUT | fetch_news.py --test"""
+import gzip
 import html
 import json
 import re
@@ -21,6 +22,8 @@ TOPICS = [
     ("productivity", 30, "productivity|productive|workflows?|automates?|automation|assistant|save time|apps?|tools?"),
 ]
 AI_NAME = re.compile(r"\b(AI|Claude|ChatGPT|Gemini|Copilot|GPT|LLM|Codex)\b", re.I)
+# "How Acme built..." is a company story, not something to try.
+CASE_STUDY = re.compile(r"^how (?!to\b).*\b(built|builds?|uses?|puts?)\b", re.I)
 FILLER = set("the a an and or of to in on for with is are its it your you how now new as at by from can will s ai launches launch announces releases introduces introducing adds gets".split())
 WEEK, MONTH = timedelta(days=7), timedelta(days=30)
 
@@ -72,7 +75,8 @@ def parse(data, name, trust, broad=False):
 def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "AINews/1.0"})
     with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+        data = response.read()
+    return gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data  # some sites compress without being asked
 
 
 def load(source):
@@ -95,8 +99,14 @@ def load_history():
 
 
 def topic_of(article):
-    text = " ".join(words(article["title"] + " " + article["summary"]))
-    return next(((name, points) for name, points, pattern in TOPICS if re.search(rf"\b({pattern})\b", text)), ("general", 0))
+    title, summary = (" ".join(words(article[key])) for key in ("title", "summary"))
+    for name, points, pattern in TOPICS:
+        # Words like "app" and "tool" are in most summaries, so only money claims are looked for there.
+        if name != "earning" and CASE_STUDY.search(title):
+            continue
+        if re.search(rf"\b({pattern})\b", f"{title} {summary}" if name == "earning" else title):
+            return name, points
+    return "general", 0
 
 
 # shortcut: compares headline words only, so differently worded reports are missed; use text embeddings if that matters.
@@ -140,6 +150,9 @@ def test():
 
     assert topic_of(article("Students learn; Nvidia earnings rise", "x", 20))[0] == "general"
     assert topic_of(article("Earn more with this plugin", "x", 20))[0] == "earning"
+    assert topic_of({**article("War report", "x", 20), "summary": "It used AI tools"})[0] == "general"
+    assert topic_of(article("How WEX built an MCP gateway", "x", 30))[0] == "general"
+    assert topic_of(article("How to use the Gmail connector", "x", 30))[0] == "connectors"
     stories = rank([article("Claude launches Gmail connector for teams", "Blog", 5), article("Claude Gmail connector for teams", "OpenAI", 30), article("Old connector", "OpenAI", 30, 24 * 31), article("Robots dance", "Blog", 5)], now)
     assert [s["source"] for s in stories] == ["OpenAI", "Blog"] and stories[0]["also"] == ["Blog"] and stories[0]["score"] == 100
     again = rank([{**s, "date": parse_date(s["date"])} for s in stories], now)
