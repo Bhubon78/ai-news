@@ -1,4 +1,4 @@
-# AI News
+# Own News
 
 An iPhone and Mac app that collects AI news from free feeds, ranks it, shows why it ranked there, and suggests next steps.
 
