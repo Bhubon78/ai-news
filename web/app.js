@@ -25,6 +25,7 @@ const SWOT = {strengths: t`Strengths`, weaknesses: t`Weaknesses`, opportunities:
 const TITLES = {earn: t`Earn with AI skills`, claude: t`Use it with Claude`, saved: t`Saved`, settings: t`Settings`, about: t`About`};
 // Which kinds of story each tab shows. The first tab holds only stories you can act on.
 const KINDS = {'': ['connectors', 'productivity'], connectors: ['connectors'], productivity: ['productivity'], general: ['general', 'problem']};
+const WORDS = {news: t`AI News`, earn: t`Earn`, search: t`Search`, claude: 'Claude', saved: t`Saved`, settings: t`Settings`, about: 'Rohanul'}; // written in dots
 const PAGES = ['earn', 'claude', 'settings', 'about']; // views that are not a list of stories
 const EMPTY = {
   news: [t`No story passed the checks on this topic in this period.`, t`Show the last 30 days`, () => { state.days = 30; render(); }],
@@ -132,7 +133,9 @@ function render() {
   $('list').hidden = $('status').hidden = page;
   $('title').hidden = !($('title').textContent = TITLES[state.view] ?? '');
   $('intro').hidden = state.view !== 'news' || introSeen;
-  showDots(motion && state.view === 'about');
+  showDots(motion ? WORDS[state.view] : '');
+  // The dots already show the page name, so the title is then only for screen readers.
+  $('title').className = motion && state.view !== 'about' ? 'title heard' : 'title';
   if (page) return;
   const found = matches(), shown = found.slice(0, state.limit);
   $('count').textContent = found.length ? found.length === 1 ? t`1 story` : t`${found.length} stories` : '';
@@ -275,7 +278,7 @@ $('refresh').onclick = load;
 function showSwitches() {
   $('sound').setAttribute('aria-checked', sound);
   $('motion').setAttribute('aria-checked', motion);
-  showDots(motion && state.view === 'about');
+  render();
 }
 $('sound').onclick = () => {
   sound = !sound;

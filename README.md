@@ -26,7 +26,7 @@ The `web` folder is a Home Screen web app. GitHub collects the news at about 7:0
 | Claude models, apps and prompts | `web/claude.js` |
 | Bangla words, or a new language | `web/bn.js` and `web/text.js` |
 | Story covers | `web/covers.js` |
-| Name animation on the About page | `web/dots.js` |
+| Words in dots at the top of each page | `web/dots.js` |
 | Colours and layout | `web/style.css` |
 | Intro, About, Terms, Privacy and Contact text | `web/index.html` |
 | How the app behaves | `web/app.js` |

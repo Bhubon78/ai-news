@@ -211,7 +211,7 @@ export default {
   "Only add servers you trust. A connected server can read data and take actions for you.": "শুধু বিশ্বস্ত সার্ভার যুক্ত করুন। যুক্ত সার্ভার তথ্য পড়তে ও আপনার হয়ে কাজ করতে পারে।",
   "Official guide": "অফিশিয়াল গাইড",
   "Dots animation": "ডট অ্যানিমেশন",
-  "Dots that gather into a name on the About page.": "পরিচিতি পাতায় ডট জুড়ে একটি নাম হয়।",
+  "Dots that form a word at the top of each page.": "প্রতিটি পাতার ওপরে ডট জুড়ে একটি শব্দ হয়।",
   "3D sound": "3D শব্দ",
   "Soft sounds that move around you. Best with headphones.": "আপনার চারপাশে ঘোরে এমন হালকা শব্দ। হেডফোনে সবচেয়ে ভালো।",
   "How stories are chosen": "খবর কীভাবে বাছাই হয়",
@@ -466,4 +466,5 @@ export default {
   "A small piece of text. AI use is often counted or billed in tokens.": "লেখার ছোট টুকরা। AI ব্যবহারের হিসাব বা বিল প্রায়ই টোকেনে হয়।",
   "No checked news about earning skills in this period. The guides work without news.": "এই সময়ে আয়ের দক্ষতা নিয়ে যাচাই করা খবর নেই। খবর ছাড়াও গাইডগুলো কাজে লাগবে।",
   "Open the Earn guides": "আয়ের গাইড খুলুন",
+  "AI News": "AI খবর",
 };
