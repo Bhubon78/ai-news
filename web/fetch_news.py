@@ -50,7 +50,8 @@ def photo(item):
     best, width = "", 0
     for node in item.iter():
         tag, url, size = node.tag.split("}")[-1], node.get("url", ""), node.get("width") or "0"
-        is_image = tag == "thumbnail" or node.get("medium") == "image" or node.get("type", "").startswith("image/")
+        kind = node.get("medium") or node.get("type", "").split("/")[0]
+        is_image = tag == "thumbnail" or kind == "image" or tag == "content" and not kind
         if is_image and url.startswith("https://") and (not best or size.isdigit() and int(size) > width):
             best, width = url, int(size) if size.isdigit() else 0
     if best:
@@ -165,6 +166,7 @@ def test():
     pictures = '<rss xmlns:media="http://search.yahoo.com/mrss/"><item><title>A</title><link>https://a.com/1</link><pubDate>Mon, 28 Dec 2026 09:00:00 GMT</pubDate>{}</item></rss>'
     for markup, expected in [('<media:content url="https://i.com/s.jpg" medium="image" width="100"/><media:content url="https://i.com/l.jpg" medium="image" width="900"/>', "https://i.com/l.jpg"),
                              ('<description>&lt;img width="1" src="https://i.com/dot"&gt;&lt;img src="https://i.com/a.jpg?x=1&amp;amp;y=2"&gt;</description>', "https://i.com/a.jpg?x=1&y=2"),
+                             ('<media:content url="https://i.com/g.jpg" width="140"/>', "https://i.com/g.jpg"),
                              ('<enclosure url="http://i.com/a.jpg" type="image/jpeg"/>', "")]:
         assert parse(pictures.format(markup), "x", 5)[0]["image"] == expected, markup
 
