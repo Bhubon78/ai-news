@@ -23,7 +23,7 @@ FEEDS = [
     ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/", PRESS, False),
     ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", PRESS, False),
     ("Ars Technica", "https://arstechnica.com/ai/feed", PRESS, False),
-    ("ZDNET", "https://www.zdnet.com/topic/artificial-intelligence/rss.xml", PRESS, False),
+    ("ZDNET", "https://www.zdnet.com/topic/artificial-intelligence/rss.xml", PRESS, True),
     ("MakeUseOf", "https://www.makeuseof.com/feed/", PRESS, True),
     ("Zapier", "https://zapier.com/blog/feeds/latest/", UNRATED, True),
     ("TestingCatalog", "https://www.testingcatalog.com/rss/", UNRATED, False),
