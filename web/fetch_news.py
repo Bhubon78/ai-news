@@ -3,35 +3,17 @@ import html
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
-OFFICIAL, PRESS, UNRATED = 30, 20, 5
-# The last value is True for sites that also cover other subjects: only their AI stories are kept.
-FEEDS = [
-    ("OpenAI", "https://openai.com/news/rss.xml", OFFICIAL, False),
-    ("Google DeepMind", "https://deepmind.google/blog/rss.xml", OFFICIAL, False),
-    ("Google AI", "https://blog.google/innovation-and-ai/technology/ai/rss/", OFFICIAL, False),
-    ("Hugging Face", "https://huggingface.co/blog/feed.xml", OFFICIAL, False),
-    # Anthropic has no feed of its own. The Alan Turing Institute publishes this copy.
-    ("Anthropic", "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/main/feeds/anthropic-news.xml", OFFICIAL, False),
-    ("MCP Blog", "https://blog.modelcontextprotocol.io/index.xml", OFFICIAL, False),
-    ("GitHub Changelog", "https://github.blog/changelog/feed/", OFFICIAL, True),
-    ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/", PRESS, False),
-    ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", PRESS, False),
-    ("Ars Technica", "https://arstechnica.com/ai/feed", PRESS, False),
-    ("ZDNET", "https://www.zdnet.com/topic/artificial-intelligence/rss.xml", PRESS, True),
-    ("MakeUseOf", "https://www.makeuseof.com/feed/", PRESS, True),
-    ("Zapier", "https://zapier.com/blog/feeds/latest/", UNRATED, True),
-    ("TestingCatalog", "https://www.testingcatalog.com/rss/", UNRATED, False),
-    ("Geeky Gadgets", "https://www.geeky-gadgets.com/feed/", UNRATED, True),
-    ("DEV: MCP", "https://dev.to/feed/tag/mcp", UNRATED, True),
-    ("DEV: side hustle", "https://dev.to/feed/tag/sidehustle", UNRATED, True),
-    ("DEV: freelance", "https://dev.to/feed/tag/freelance", UNRATED, True),
-]
+TRUST = {"official": 30, "press": 20, "unrated": 5}
+SOURCES = json.loads(Path(__file__).with_name("sources.json").read_text())
+PUBLISHED = "https://bhubon78.github.io/ai-news/news.json"
 # Checked in this order, so every money claim gets its warning.
 TOPICS = [
     ("earning", 30, "make money|making money|earn|side hustles?|passive income|extra income|freelanc(e|er|ers|ing)|moneti[sz]e"),
@@ -40,7 +22,7 @@ TOPICS = [
 ]
 AI_NAME = re.compile(r"\b(AI|Claude|ChatGPT|Gemini|Copilot|GPT|LLM|Codex)\b", re.I)
 FILLER = set("the a an and or of to in on for with is are its it your you how now new as at by from can will s ai launches launch announces releases introduces introducing adds gets".split())
-WEEK = timedelta(days=7)
+WEEK, MONTH = timedelta(days=7), timedelta(days=30)
 
 
 def plain(text):
@@ -87,15 +69,29 @@ def parse(data, name, trust, broad=False):
     return articles
 
 
-def load(feed):
-    name, url, trust, broad = feed
+def download(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "AINews/1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+
+def load(source):
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "AINews/1.0"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return name, parse(response.read(), name, trust, broad)
+        return parse(download(source["url"]), source["name"], TRUST[source["trust"]], source.get("ai_only", False))
     except Exception as error:  # one broken feed must not stop the others
-        print(f"FAILED {name}: {error}")
-        return name, None
+        print(f"FAILED {source['name']}: {error}")
+        return None
+
+
+def load_history():
+    """Most feeds list only recent posts, so the monthly view is built from what was already published."""
+    try:
+        stories = json.loads(download(PUBLISHED))["stories"]
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return []
+        raise  # any other failure stops the run, so the history is never overwritten with less
+    return [{**s, "date": parse_date(s["date"])} for s in stories]
 
 
 def topic_of(article):
@@ -110,7 +106,7 @@ def similar(a, b):
 
 
 def rank(articles, now):
-    recent = [a for a in articles if now - WEEK < a["date"] < now + timedelta(hours=1)]
+    recent = [a for a in articles if now - MONTH < a["date"] < now + timedelta(hours=1)]
     groups = []  # the most trusted article leads each group
     for article in sorted(recent, key=lambda a: (a["trust"], a["date"]), reverse=True):
         key = set(words(article["title"])) - FILLER
@@ -124,8 +120,8 @@ def rank(articles, now):
     for _, group in groups:
         lead = group[0]
         topic, topic_points = topic_of(lead)
-        also = sorted({a["source"] for a in group} - {lead["source"]})
-        fresh = round(20 * (1 - max(now - lead["date"], timedelta()) / WEEK))
+        also = sorted({name for a in group for name in [a["source"], *a.get("also", [])]} - {lead["source"]})
+        fresh = round(20 * max(0, 1 - max(now - lead["date"], timedelta()) / WEEK))
         parts = [topic_points, lead["trust"], fresh, 10 if also else 0]
         stories.append({**lead, "date": lead["date"].astimezone(timezone.utc).isoformat(), "topic": topic, "also": also, "parts": parts, "score": sum(parts)})
     return sorted(stories, key=lambda s: (s["score"], s["date"]), reverse=True)
@@ -135,31 +131,37 @@ def test():
     now = datetime(2026, 12, 28, 10, tzinfo=timezone.utc)
     item = "<item><title>{}</title><link>{}</link><pubDate>Mon, 28 Dec 2026 09:00:00 GMT</pubDate></item>"
     rss = "<rss><channel>" + item.format("Claude &amp;#8217;connector", "https://a.com/1") + item.format("AI trick", "javascript:alert(1)") + item.format("How Robinhood makes money", "https://a.com/2") + "</channel></rss>"
-    assert [a["title"] for a in parse(rss, "x", UNRATED, broad=True)] == ["Claude \u2019connector"]
+    assert [a["title"] for a in parse(rss, "x", 5, broad=True)] == ["Claude \u2019connector"]
     atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html">Hi &lt;b&gt;there&lt;/b&gt;</title><link href="https://b.com"/><published>2026-12-28T09:00:00Z</published></entry></feed>'
-    assert parse(atom, "V", PRESS)[0]["title"] == "Hi there"
+    assert parse(atom, "V", 20)[0]["title"] == "Hi there"
 
     def article(title, source, trust, hours=1):
         return {"title": title, "summary": "", "link": f"https://x.com/{title}/{source}", "date": now - timedelta(hours=hours), "source": source, "trust": trust}
 
-    assert topic_of(article("Students learn; Nvidia earnings rise", "x", PRESS))[0] == "general"
-    assert topic_of(article("Earn more with this plugin", "x", PRESS))[0] == "earning"
-    stories = rank([article("Claude launches Gmail connector for teams", "Blog", UNRATED), article("Claude Gmail connector for teams", "OpenAI", OFFICIAL), article("Old connector", "OpenAI", OFFICIAL, 24 * 8), article("Robots dance", "Blog", UNRATED)], now)
+    assert topic_of(article("Students learn; Nvidia earnings rise", "x", 20))[0] == "general"
+    assert topic_of(article("Earn more with this plugin", "x", 20))[0] == "earning"
+    stories = rank([article("Claude launches Gmail connector for teams", "Blog", 5), article("Claude Gmail connector for teams", "OpenAI", 30), article("Old connector", "OpenAI", 30, 24 * 31), article("Robots dance", "Blog", 5)], now)
     assert [s["source"] for s in stories] == ["OpenAI", "Blog"] and stories[0]["also"] == ["Blog"] and stories[0]["score"] == 100
+    again = rank([{**s, "date": parse_date(s["date"])} for s in stories], now)
+    assert again == stories, "history must survive being published and loaded again"
+    assert rank([article("Old news", "x", 30, 24 * 20)], now)[0]["parts"][2] == 0
     print("tests passed")
 
 
 def main(output):
     with ThreadPoolExecutor() as pool:
-        results = list(pool.map(load, FEEDS))
-    now = datetime.now(timezone.utc)
-    stories = rank([a for _, articles in results for a in articles or []], now)
-    if not stories:
+        results = list(pool.map(load, SOURCES))
+    fresh = [a for articles in results for a in articles or []]
+    if not fresh:
         sys.exit("No stories loaded, so the published page is left as it is.")
+    history, now = load_history(), datetime.now(timezone.utc)
+    stories = rank(fresh + history, now)
+    failed = [s["name"] for s, articles in zip(SOURCES, results) if articles is None]
     with open(output, "w") as file:
-        json.dump({"updated": now.isoformat(), "failed": [n for n, a in results if a is None], "feeds": len(FEEDS), "stories": stories[:200]}, file)
-    print({n: a and len(a) for n, a in results})
-    for story in stories[:40]:
+        json.dump({"updated": now.isoformat(), "failed": failed, "feeds": len(SOURCES), "stories": stories}, file)
+    print({s["name"]: len(a or []) for s, a in zip(SOURCES, results)})
+    print(f"TOTAL {len(stories)} stories, {len(history)} from history, {Path(output).stat().st_size} bytes")
+    for story in stories[:60]:
         print("STORY", json.dumps(story))
 
 
