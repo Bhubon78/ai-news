@@ -11,7 +11,12 @@ An iPhone and Mac app that collects AI news from free feeds, ranks it, shows why
 
 A high score does not prove a story is true. Money claims are always marked "unproven".
 
-## Run it
+## Web app
+
+The `web` folder is a Home Screen web app. GitHub collects the news every hour and publishes it to GitHub Pages.
+News sources are listed in `web/fetch_news.py`.
+
+## Run the iPhone and Mac app
 
 1. Install Xcode 16 or later from the Mac App Store.
 2. Open `AINews.xcodeproj`.

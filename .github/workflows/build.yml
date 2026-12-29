@@ -1,6 +1,7 @@
 name: Build and test
 on:
   pull_request:
+    paths: ['AINews**', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: read
