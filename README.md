@@ -1,6 +1,6 @@
 # Own News
 
-Helps beginners earn with AI skills: four guides with a 7-day plan and prompts, plus checked AI news. It collects news from free feeds, checks the source, ranks it, and gives steps and a Claude prompt for each story, in English and Bangla.
+Helps beginners earn with AI skills: four guides with a 7-day plan and prompts, plus checked AI news. It collects news from free feeds, checks the source, ranks it, and gives steps and an AI prompt for each story, in English and Bangla.
 
 Open it: https://bhubon78.github.io/ai-news/
 
@@ -23,10 +23,12 @@ The `web` folder is a Home Screen web app. GitHub collects the news at about 7:0
 | Steps, SWOT and who/why/what rules | `web/advice.js` |
 | Earn guides and which news leads to them | `web/earn.js` |
 | Short meanings of hard AI words | `web/words.js` |
-| Claude models, apps and prompts | `web/claude.js` |
+| Lessons for Everyone, Free AI and Paid AI | `web/learn.js` |
+| The prompt check | `web/prompt.js` |
+| Prompts for news and connected apps | `web/guide.js` |
 | Bangla words, or a new language | `web/bn.js` and `web/text.js` |
 | Story covers | `web/covers.js` |
-| Words in dots at the top of each page | `web/dots.js` |
+| Dots over the page that form its name | `web/dots.js` |
 | Colours and layout | `web/style.css` |
 | Intro, About, Terms, Privacy and Contact text | `web/index.html` |
 | How the app behaves | `web/app.js` |
