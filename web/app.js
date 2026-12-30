@@ -1,6 +1,8 @@
 import {advise as explain} from './advice.js';
 import {play} from './sound.js';
-import {MODELS, APPS, buildPrompt, claudeFor} from './claude.js';
+import {APPS, buildPrompt, promptFor} from './guide.js';
+import {TRACKS, LEVELS, SETUP} from './learn.js';
+import {CHECKS, check, improve} from './prompt.js';
 import {showDots} from './dots.js';
 import {cover} from './covers.js';
 import {t, language, setLanguage} from './text.js';
@@ -22,11 +24,11 @@ const PARTS = [t`Topic`, t`Source`, t`Freshness`, t`Other reports`], MAX = [40, 
 const TOPIC = {connectors: t`Plugins and connectors`, earning: t`Earning`, productivity: t`Productivity`, general: t`General AI news`};
 const TRUST = {30: t`Official company source`, 20: t`Established publisher`, 5: t`Site not rated, so check it yourself`};
 const SWOT = {strengths: t`Strengths`, weaknesses: t`Weaknesses`, opportunities: t`Opportunities`, threats: t`Threats`};
-const TITLES = {earn: t`Earn with AI skills`, claude: t`Use it with Claude`, saved: t`Saved`, settings: t`Settings`, about: t`About`};
+const TITLES = {earn: t`Earn with AI skills`, learn: t`Learn AI for free`, saved: t`Saved`, settings: t`Settings`, about: t`About`};
 // Which kinds of story each tab shows. The first tab holds only stories you can act on.
 const KINDS = {'': ['connectors', 'productivity'], connectors: ['connectors'], productivity: ['productivity'], general: ['general', 'problem']};
-const WORDS = {news: t`AI News`, earn: t`Earn`, search: t`Search`, claude: 'Claude', saved: t`Saved`, settings: t`Settings`, about: 'Rohanul'}; // written in dots
-const PAGES = ['earn', 'claude', 'settings', 'about']; // views that are not a list of stories
+const WORDS = {news: t`AI News`, earn: t`Earn`, search: t`Search`, learn: t`Learn`, saved: t`Saved`, settings: t`Settings`, about: 'Rohanul'}; // the word the dots form
+const PAGES = ['earn', 'learn', 'settings', 'about']; // views that are not a list of stories
 const EMPTY = {
   news: [t`No story passed the checks on this topic in this period.`, t`Show the last 30 days`, () => { state.days = 30; render(); }],
   earning: [t`No checked news about earning skills in this period. The guides work without news.`, t`Open the Earn guides`, () => go('earn')],
@@ -81,11 +83,11 @@ function advise(story) {
 }
 
 function row(story, lead) {
-  const advice = advise(story), {model, prompt} = claudeFor(story, advice);
+  const advice = advise(story), {model, prompt} = promptFor(story, advice);
   return el('article', {className: lead ? 'story lead' : 'story'},
     el('button', {className: 'open', onclick: () => open(story)}, art(story, advice),
       el('div', {}, el('h2', {}, story.title), ...(lead ? [el('p', {className: 'intro'}, story.summary || t`For: ${advice.overview.who}`)] : []), meta(story, advice))),
-    copyButton(prompt, t`Copy prompt`, {className: 'quick', 'aria-label': t`Copy prompt for: ${story.title}`}), el('small', {className: 'for'}, model.name));
+    copyButton(prompt, t`Copy prompt`, {className: 'quick', 'aria-label': t`Copy prompt for: ${story.title}`}), el('small', {className: 'for'}, t(model.name)));
 }
 
 function matches() {
@@ -107,7 +109,7 @@ function copyButton(text, label, props = {}, box) {
   const button = el('button', {className: 'copy', ...props, onclick: async () => {
     try {
       await navigator.clipboard.writeText(text);
-      button.textContent = t`Copied. Paste it in Claude`;
+      button.textContent = t`Copied. Paste it in your AI app`;
     } catch {
       if (box) getSelection().selectAllChildren(box);
       button.textContent = box ? t`Selected. Now tap Copy.` : t`Open the story to copy`;
@@ -134,8 +136,6 @@ function render() {
   $('title').hidden = !($('title').textContent = TITLES[state.view] ?? '');
   $('intro').hidden = state.view !== 'news' || introSeen;
   showDots(motion ? WORDS[state.view] : '');
-  // The dots already show the page name, so the title is then only for screen readers.
-  $('title').className = motion && state.view !== 'about' ? 'title heard' : 'title';
   if (page) return;
   const found = matches(), shown = found.slice(0, state.limit);
   $('count').textContent = found.length ? found.length === 1 ? t`1 story` : t`${found.length} stories` : '';
@@ -158,11 +158,15 @@ function go(view) {
   if (view === 'search') $('query').focus();
 }
 
+// Any AI app works, so the three with a free plan are offered side by side.
+const aiLinks = () => el('p', {className: 'links'}, ...[['Claude', 'https://claude.ai/new'], ['ChatGPT', 'https://chatgpt.com'], ['Gemini', 'https://gemini.google.com']].map(ai => link(ai, 'inline')));
+const setupList = kind => el('dl', {}, ...SETUP[kind].map(([name, where, guide]) => el('div', {className: 'place'}, el('dt', {}, name), el('dd', {}, t(where) + ' ', link([t`Official guide`, guide], 'inline')))));
+const swotGrid = swot => el('div', {className: 'swot'}, ...Object.entries(SWOT).map(([key, name]) => part(name, ...swot[key].map(line => el('p', {}, line)))));
 function promptPanel(story, advice) {
-  const {model, reason, app, command, prompt} = claudeFor(story, advice);
+  const {model, reason, app, command, prompt} = promptFor(story, advice);
   return el('div', {className: 'overview'},
-    part(t`Paste this in Claude`, el('p', {}, el('b', {}, t`Use ${model.name}.`), ' ' + reason), copyBox(prompt), link([t`Open Claude`, 'https://claude.ai/new'], 'inline')),
-    ...(app ? [part(t`Connect first: ${app.name}`, el('p', {}, t`In Claude, open Customize, then Connectors. Find ${app.name} and tap Connect. You do this once.`), link([t`Open Claude connectors`, 'https://claude.ai/customize/connectors'], 'inline'))] : []),
+    part(t`Paste this in your AI app`, el('p', {}, el('b', {}, t`Use: ${t(model.name)}.`), ' ' + reason), copyBox(prompt), aiLinks()),
+    ...(app ? [part(t`Connect first: ${app.name}`, el('p', {}, t`You do this once, in the AI app you use.`), setupList('apps'))] : []),
     ...(command ? [part(t`Connect command from the article`, el('p', {}, t`For Claude Code. The app found it on the publisher\u2019s page and has not tested it, so let the prompt check it first.`), copyBox(command, t`Copy command`))] : []),
     part(t`Why this story is here`, list(advice.checks)),
     link([t`Report a problem with this story`, 'https://github.com/Bhubon78/ai-news/issues/new?title=' + encodeURIComponent('Problem: ' + story.title) + '&body=' + encodeURIComponent(story.link + '\n\nWhat is wrong?\n')], 'inline'));
@@ -212,12 +216,24 @@ function simply(story, {kind, overview}) {
   return el('section', {className: 'simple'}, el('h3', {}, t`In simple words`), el('p', {}, overview.why, ...(usable ? [' ' + t`Example: ${overview.can[0].toLowerCase()}.`] : [])),
     ...(words.length ? [el('dl', {}, ...words.map(([word, , meaning]) => el('div', {}, el('dt', {}, t(word)), el('dd', {}, t(meaning)))))] : []));
 }
+function openLesson(lesson) {
+  $('save').hidden = true;
+  const swot = Object.fromEntries(Object.keys(SWOT).map((key, i) => [key, [t(lesson.swot[i])]]));
+  openSheet([cover(lesson.art, lesson.id), el('h2', {id: 'headline'}, t(lesson.name)), el('p', {className: 'reason'}, t(lesson.what)), el('p', {className: 'reason'}, el('b', {}, t`Why it helps:`), ' ' + t(lesson.why))], {
+    [t`Steps`]: () => stepsPanel({link: 'learn:' + lesson.id}, lesson.steps.map(([title, text]) => ({title: t(title), text: t(text)}))),
+    ...(lesson.setup && {[t`Set-up`]: () => el('div', {className: 'overview'}, el('p', {className: 'note'}, t`Menus change. If a name is different, open the official guide.`), setupList(lesson.setup))}),
+    ...(lesson.models && {[t`Models`]: () => el('div', {}, el('div', {className: 'grid'}, ...LEVELS.map(m => el('section', {}, el('h3', {}, t(m.name)), el('p', {}, t(m.use)), el('small', {}, t(m.example))))), el('p', {className: 'note'}, t`Each app uses its own names. Look for words such as Fast, Auto, Thinking or Pro in the model menu.`))}),
+    [t`Prompt`]: () => el('div', {className: 'overview'}, part(t`Practice prompt`, copyBox(buildPrompt(lesson.prompt, '')), aiLinks())),
+    [t`SWOT`]: () => swotGrid(swot),
+  });
+  $('sheet').addEventListener('close', showTrack, {once: true});
+}
 function openPath(path) {
   const plan = PLAN.map(([title, day], i) => ({title: `${t(day)}: ${t(title)}`, text: t(path.plan[i] ?? PLAN_END[i - 3])}));
   $('save').hidden = true;
   openSheet([cover(PATH_ART[path.id], path.id), el('h2', {id: 'headline'}, t(path.name)), el('p', {className: 'reason'}, t(path.offer) + t`.`)], {
     [t`7-day plan`]: () => stepsPanel({link: 'earn:' + path.id}, plan),
-    [t`Prompts`]: () => el('div', {className: 'overview'}, part(t`New to Claude?`, el('p', {}, t`Make a free account first, then start a new chat and paste one prompt at a time. Use ${MODELS[1].name}.`), link([t`Open Claude`, 'https://claude.ai/new'], 'inline')), ...[...path.prompts, OFFER_PROMPT].map((goal, i) => part(`${t`${i + 1}`}. ${t(PROMPT_NAMES[i])}`, copyBox(buildPrompt(goal, ''))))),
+    [t`Prompts`]: () => el('div', {className: 'overview'}, part(t`New to AI?`, el('p', {}, t`Open one free AI app, start a new chat and paste one prompt at a time.`), aiLinks()), ...[...path.prompts, OFFER_PROMPT].map((goal, i) => part(`${t`${i + 1}`}. ${t(PROMPT_NAMES[i])}`, copyBox(buildPrompt(goal, ''))))),
     [t`Money and risk`]: () => el('div', {className: 'overview'}, part(t`Who pays?`, el('p', {}, t(path.buyers) + t`.`)),
       part(t`Is there demand?`, el('p', {}, t(path.demand) + ' ' + t`This covers paid work for US clients on one site. It does not show what you will earn.`), link([t`See the source`, SOURCE], 'inline')),
       part(t`What does it cost?`, el('p', {}, t(path.cost))), part(t`What can go wrong?`, el('p', {}, t(path.risk))),
@@ -235,7 +251,7 @@ function open(story) {
     [t`Prompt`]: () => promptPanel(story, advice),
     [t`Overview`]: () => el('div', {className: 'overview'}, part(t`Who is it for?`, el('p', {}, overview.who + t`.`)), part(t`Why would you need it?`, el('p', {}, overview.why)), part(t`What can you do with it?`, list(overview.can)), el('p', {className: 'note'}, note)),
     [t`Steps`]: () => stepsPanel(story, steps),
-    [t`SWOT`]: () => el('div', {}, el('div', {className: 'swot'}, ...Object.entries(SWOT).map(([key, name]) => part(name, ...swot[key].map(line => el('p', {}, line))))), el('p', {className: 'note'}, note)),
+    [t`SWOT`]: () => el('div', {}, swotGrid(swot), el('p', {className: 'note'}, note)),
     [t`Score`]: () => el('div', {className: 'score'}, el('p', {className: 'total'}, el('b', {}, t`${story.score}`), ' ', t`out of 100`),
       el('dl', {}, ...PARTS.map((name, i) => el('div', {}, el('dt', {}, name), el('dd', {className: 'points'}, t`${story.parts[i]} of ${MAX[i]}`), el('dd', {}, details[i]), varied(el('i'), '--done', story.parts[i] / MAX[i])))),
       el('p', {className: 'note'}, t`A high score does not prove a story is true.`)),
@@ -292,12 +308,13 @@ $('motion').onclick = () => {
   showSwitches();
 };
 showSwitches();
+$('to-earn').onclick = () => go('earn');
 const leaveIntro = view => { introSeen = true; stored('intro', {seen: true}); go(view); };
-$('start').onclick = () => leaveIntro('earn');
+$('start').onclick = () => leaveIntro('learn');
 $('share').onclick = async () => {
   const url = 'https://bhubon78.github.io/ai-news/';
   try {
-    if (navigator.share) await navigator.share({title: 'Own News', text: t`Free guides, checked AI news and ready prompts to earn with AI skills.`, url});
+    if (navigator.share) await navigator.share({title: 'Own News', text: t`Learn AI from zero, for free, and use it to earn. Lessons, prompts and checked news.`, url});
     else { await navigator.clipboard.writeText(url); $('share').textContent = t`Link copied`; }
   } catch {} // the person closed the share sheet
 };
@@ -316,15 +333,26 @@ function followHash() {
 }
 addEventListener('hashchange', followHash);
 
-function showBuilt() {
-  const model = MODELS[$('level').value];
-  $('built').replaceChildren(el('p', {className: 'pick'}, $('app').value ? t`Use ${model.name} and connect ${$('app').value} first.` : t`Use ${model.name}.`), copyBox(buildPrompt($('goal').value, $('app').value)));
+function showCheck() {
+  const text = $('goal').value, passed = check(text), score = passed.filter(Boolean).length;
+  $('checks').replaceChildren(...CHECKS.map((c, i) => el('li', {className: passed[i] ? 'good' : ''}, el('b', {}, t(c.name)), ' ', passed[i] ? t`Good` : t(c.hint))));
+  $('result').textContent = !text.trim() ? '' : score === 5 ? t`All 5 points are there. Test it, then check the answer.` : t`${score} of 5 points found. The rest is added below for you to fill in.`;
+  $('better').replaceChildren(...(text.trim() ? [copyBox(improve(text), t`Copy the better prompt`)] : []));
 }
-$('app').append(...APPS.map(app => el('option', {value: app.name}, app.name)));
-$('goal').oninput = $('app').onchange = $('level').onchange = showBuilt;
-showBuilt();
+$('goal').oninput = showCheck;
+showCheck();
+let track = TRACKS.find(g => g.id === stored('track').id) ?? TRACKS[0];
+function showTrack() {
+  press('[data-track]', 'track', track.id);
+  $('about-track').textContent = t(track.about);
+  $('lessons').replaceChildren(...track.lessons.map((lesson, i) => {
+    const count = ticks['learn:' + lesson.id]?.length ?? 0;
+    return el('li', {}, el('button', {onclick: () => openLesson(lesson)}, el('span', {className: 'number', 'aria-hidden': 'true'}, t`${i + 1}`), el('span', {}, el('b', {}, t(lesson.name)), t(lesson.why)), el('small', {}, count === lesson.steps.length ? t`Done` : count ? t`${count} of ${lesson.steps.length} done` : t`Start`)));
+  }));
+}
+$('tracks').append(...TRACKS.map(g => el('button', {'data-track': g.id, onclick: () => { track = g; stored('track', {id: g.id}); showTrack(); }}, t(g.name))));
+showTrack();
 $('paths').append(...['video', 'social', 'web', 'shop'].map(id => PATHS.find(p => p.id === id)).map(path => el('button', {onclick: () => openPath(path)}, cover(PATH_ART[path.id], path.id), el('h2', {}, t(path.name)), el('p', {}, t(path.offer) + t`.`), el('small', {}, t(path.demand)))));
-$('models').append(...MODELS.map(m => el('section', {}, el('h3', {}, m.name), el('p', {}, t(m.use)), el('small', {}, t(m.example)))));
 $('apps').append(...APPS.map(app => el('details', {}, el('summary', {}, el('b', {}, app.name), t(app.what)), copyBox(app.prompt))));
 $('command').append(copyBox('claude mcp add --transport http NAME https://example.com/mcp', t`Copy command`));
 $('date').textContent = new Date().toLocaleDateString(LOCALE, {weekday: 'short', day: 'numeric', month: 'short'});

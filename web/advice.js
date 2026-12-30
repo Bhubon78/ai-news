@@ -5,7 +5,7 @@ import {pathFor} from './earn.js';
 // Words between t`...` are translated in bn.js.
 // It reads only the headline, summary and source. To cover a new subject, add one entry to USES.
 const TOOLS = [
-  {name: 'Claude', match: /\bclaude\b/i, where: 'In Claude, open Customize, then Connectors. Find the app and tap Connect.', guide: 'https://support.claude.com/en/articles/11176164', app: 'https://claude.ai'},
+  {name: 'Claude', match: /\bclaude\b/i, where: 'In Claude, open Plugins (older versions say Customize). Find the app and tap Connect.', guide: 'https://support.claude.com/en/articles/11176164', app: 'https://claude.ai'},
   {name: 'ChatGPT', match: /\b(chatgpt|openai|codex|gpt)\b/i, where: 'In ChatGPT, open Settings, then Plugins (some versions say Apps).', guide: 'https://help.openai.com/en/articles/11487775', app: 'https://chatgpt.com'},
   {name: 'Gemini', match: /\bgemini\b/i, where: 'In Gemini on the web, open Settings & help, then Connected Apps.', guide: 'https://support.google.com/gemini/answer/13695044', app: 'https://gemini.google.com'},
 ];
@@ -113,7 +113,7 @@ export function advise(story) {
   for (const key in swot) swot[key] = swot[key].filter(Boolean);
   const checks = [
     trust === 30 ? t`${story.source} is an official source.` : trust === 20 ? t`${story.source} is an established publisher.` : t`${story.source} is not a rated source.`,
-    sites > 1 ? t`Also reported by ${story.also.join(', ')}.` : t`No other site in the app reports it yet, so the prompt asks Claude to find a second source.`,
+    sites > 1 ? t`Also reported by ${story.also.join(', ')}.` : t`No other site in the app reports it yet, so the prompt asks the AI to find a second source.`,
     ...(story.page?.opened ? [t`The page opened when the app checked it.`] : []),
   ];
   return {kind, verified, checks, path: usable ? pathFor(story.title) : undefined, task: use.prompt, use: use.name, verdict, overview, steps, swot};

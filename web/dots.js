@@ -1,68 +1,104 @@
-// Dots at the top of each page that gather into a word once, then stay still.
-const TIME = 1300, LATE = .35;
-const canvas = document.getElementById('dots'), place = canvas.parentElement, pen = canvas.getContext('2d');
-let dots = [], width = 0, height = 0, frame = 0, shown = '';
+// Dots spread over the whole page. Where a finger or the cursor goes, they gather into the name of the page, then drift back.
+const REST = 1300, MOST = 900;
+const canvas = document.getElementById('dots'), pen = canvas.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let dots = [], shape = [], word = '', spot = null, half = [0, 0], frame = 0, timer = 0, last = 0, veil = {x: 0, y: 0, a: 0};
 
-const ease = t => 1 - (1 - t) ** 4;
-
-function layout() {
-  const ratio = Math.min(devicePixelRatio, 2);
-  ({width, height} = place.getBoundingClientRect());
-  [width, height] = [Math.round(width), Math.round(height)];
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
-  pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-  // Draw the word once out of sight, then place a dot wherever there is ink.
-  const sheet = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
-  const font = size => `800 ${size}px Schibsted, sans-serif`;
+// Points of the word around its own middle, found by drawing it once out of sight.
+function shapeWord() {
+  const sheet = new OffscreenCanvas(1, 1).getContext('2d', {willReadFrequently: true}), font = size => `800 ${size}px Schibsted, sans-serif`;
   sheet.font = font(100);
-  // Measuring the ink keeps tall Bangla letters inside the space too.
-  const {width: wide, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down} = sheet.measureText(shown);
-  const size = Math.min(100 * width / wide, 100 * (height - 6) / (up + down));
+  const {width: wide, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down} = sheet.measureText(word);
+  const size = Math.min(100 * Math.min(innerWidth * .74, 400) / wide, 100 * 84 / (up + down));
+  const width = Math.ceil(wide * size / 100) + 4, height = Math.ceil((up + down) * size / 100) + 4;
+  sheet.canvas.width = width; sheet.canvas.height = height; // this also resets the font
   sheet.font = font(size);
-  sheet.fillText(shown, 0, 3 + up * size / 100);
-  const ink = sheet.getImageData(0, 0, width, height).data, gap = Math.max(2.5, size / 24);
-  dots = [];
+  sheet.fillText(word, 2, 2 + up * size / 100);
+  const ink = sheet.getImageData(0, 0, width, height).data, gap = Math.max(3, size / 19);
+  shape = [];
   for (let y = gap / 2; y < height; y += gap) for (let x = gap / 2; x < width; x += gap) {
-    if (ink[(Math.floor(y) * width + Math.floor(x)) * 4 + 3] > 128) dots.push({x, y, awayX: Math.random() * width, awayY: Math.random() * height, wait: Math.random() * LATE, size: gap * .42, red: Math.random() < .12});
+    if (ink[(Math.floor(y) * width + Math.floor(x)) * 4 + 3] > 128) shape.push({x: x - width / 2, y: y - height / 2, r: gap * .43});
   }
+  half = [width / 2, height / 2];
 }
-
-function draw(gathered) {
-  pen.clearRect(0, 0, width, height);
-  for (const dot of dots) {
-    const t = ease(Math.min(1, Math.max(0, (gathered - dot.wait) / (1 - LATE))));
+function spread() {
+  const ratio = Math.min(devicePixelRatio, 2), count = Math.max(shape.length, Math.min(MOST, innerWidth * innerHeight / 900));
+  canvas.width = innerWidth * ratio;
+  canvas.height = innerHeight * ratio;
+  pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+  while (dots.length < count) dots.push({x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1.2, a: .2, red: Math.random() < .14});
+  for (const dot of dots) { dot.homeX = Math.random() * innerWidth; dot.homeY = Math.random() * innerHeight; }
+}
+function draw(now) {
+  frame = 0;
+  const pull = still.matches ? 1 : 1 - Math.exp(-Math.min(50, now - last) / 85);
+  last = now;
+  let moving = false;
+  pen.clearRect(0, 0, innerWidth, innerHeight);
+  // A white patch behind the name, so it can be read on top of text.
+  if (spot) Object.assign(veil, veil.a < .05 ? spot : {x: veil.x + (spot.x - veil.x) * pull, y: veil.y + (spot.y - veil.y) * pull});
+  veil.a += ((spot ? .93 : 0) - veil.a) * pull;
+  pen.globalAlpha = veil.a;
+  pen.fillStyle = '#FFFFFF';
+  pen.beginPath();
+  pen.roundRect(veil.x - half[0] - 12, veil.y - half[1] - 10, half[0] * 2 + 24, half[1] * 2 + 20, 8);
+  pen.fill();
+  dots.forEach((dot, i) => {
+    const place = spot && shape[i];
+    const x = place ? spot.x + place.x : dot.homeX, y = place ? spot.y + place.y : dot.homeY;
+    dot.x += (x - dot.x) * pull;
+    dot.y += (y - dot.y) * pull;
+    dot.r += ((place ? place.r : 1.2) - dot.r) * pull;
+    dot.a += ((place ? .92 : .2) - dot.a) * pull;
+    if (Math.abs(x - dot.x) + Math.abs(y - dot.y) > .4) moving = true;
+    pen.globalAlpha = dot.a;
     pen.fillStyle = dot.red ? '#D0021B' : '#121212';
-    pen.globalAlpha = .15 + .85 * t;
     pen.beginPath();
-    pen.arc(dot.awayX + (dot.x - dot.awayX) * t, dot.awayY + (dot.y - dot.awayY) * t, dot.size, 0, 6.29);
+    pen.arc(dot.x, dot.y, dot.r, 0, 6.29);
     pen.fill();
-  }
+  });
+  // Behind the text while spread out, in front of it while they form the name.
+  canvas.classList.toggle('near', Boolean(spot));
+  if (moving) wake();
+}
+function wake() {
+  if (frame) return;
+  frame = requestAnimationFrame(now => { if (now - last > 100) last = now - 16; draw(now); });
+}
+// The name sits above the finger, so the hand does not cover it, and always stays on the screen.
+function gather(x, y, rest = REST) {
+  if (!word || still.matches) return;
+  const above = y - half[1] - 44, keep = (value, edge, size) => Math.min(size - edge - 8, Math.max(edge + 8, value));
+  spot = {x: keep(x, half[0], innerWidth), y: keep(above < half[1] + 8 ? y + half[1] + 44 : above, half[1], innerHeight)};
+  clearTimeout(timer);
+  timer = setTimeout(() => { spot = null; wake(); }, rest);
+  wake();
 }
 
 // An empty word hides the dots.
-export async function showDots(word) {
-  if (word === shown) return;
-  cancelAnimationFrame(frame);
-  shown = word;
-  place.hidden = !word;
-  if (!word) return;
+export async function showDots(next) {
+  if (next === word) return;
+  const first = !dots.length;
+  word = next;
+  canvas.hidden = !word;
+  if (!word) { spot = null; return; }
   await document.fonts.load('800 100px Schibsted', word).catch(() => {});
-  if (word !== shown) return; // the page was left while the font loaded
-  layout();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(1);
-  const start = performance.now();
-  cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(function tick(now) {
-    const gathered = Math.min(1, Math.max(0, (now - start) / TIME));
-    draw(gathered);
-    if (gathered < 1) frame = requestAnimationFrame(tick);
-  });
+  if (next !== word) return; // another page was opened while the font loaded
+  shapeWord();
+  if (first || dots.length < shape.length) spread();
+  wake();
+  if (first) gather(innerWidth / 2, innerHeight * .5, 1900); // shows once what the dots can do
 }
+const touch = e => gather(e.touches[0].clientX, e.touches[0].clientY);
+addEventListener('touchstart', touch, {passive: true});
+addEventListener('touchmove', touch, {passive: true});
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') gather(e.clientX, e.clientY); }, {passive: true});
+let size = [innerWidth, innerHeight];
 addEventListener('resize', () => {
-  // iPhone Safari changes only the height when its toolbar hides, and the word does not move then.
-  if (!shown || Math.round(place.getBoundingClientRect().width) === width) return;
-  cancelAnimationFrame(frame);
-  layout();
-  draw(1);
+  // iPhone Safari changes only the height a little when its toolbar hides. The dots stay where they are then.
+  if (!word || innerWidth === size[0] && Math.abs(innerHeight - size[1]) < 120) return;
+  size = [innerWidth, innerHeight];
+  shapeWord();
+  spread();
+  wake();
 });

@@ -4,15 +4,15 @@
 :root{color-scheme:light;--paper:#fff;--ink:#121212;--quiet:#5F5F5F;--line:#DEDEDE;--accent:#D0021B;--serif:Newsreader,Georgia,serif;--edge:1.125rem}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{background:var(--paper);color:var(--ink);font:400 1rem/1.45 Schibsted,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{color:var(--ink);font:400 1rem/1.45 Schibsted,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;text-align:inherit;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.012em;text-wrap:pretty;overflow-wrap:anywhere}
-#name{position:relative;height:clamp(4rem,17vw,7rem);margin:.5rem 0 .7rem}
-#dots{position:absolute;inset:0;width:100%;height:100%}
-.heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* The dots lie behind the page, and come forward only while they form a name. The page colour is on html so they show through. */
+html{background:var(--paper)}
+#dots{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}#dots.near{z-index:5}
 .page{max-width:72rem;margin:auto;padding:calc(env(safe-area-inset-top) + .9rem) var(--edge) calc(env(safe-area-inset-bottom) + 6rem)}
 
 header{display:flex;align-items:baseline;gap:.75rem}
@@ -67,7 +67,7 @@ footer button{text-decoration:underline}
 footer{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:2rem;border-top:1px solid var(--line)}
 footer :is(a,button){display:flex;align-items:center;min-height:48px;font-size:.9375rem;color:var(--quiet);text-underline-offset:4px}
 /* Bangla letters are taller and joined along the top, so they need more line height and no tight spacing. */
-:lang(bn) :is(h1,h2,h3,.title,.period button){letter-spacing:0}:lang(bn) :is(.title,.period button,#intro h2,.text h2,#claude h2,.swot h3){line-height:1.4}:lang(bn) body{line-height:1.6}
+:lang(bn) :is(h1,h2,h3,.title,.period button){letter-spacing:0}:lang(bn) :is(.title,.period button,#intro h2,.text h2,#learn h2,.swot h3){line-height:1.4}:lang(bn) body{line-height:1.6}
 
 /* Earn guides and the simple explanation */
 #paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 1rem;margin-top:1.2rem}
@@ -76,28 +76,40 @@ footer :is(a,button){display:flex;align-items:center;min-height:48px;font-size:.
 .simple dl div{display:block;padding:.6rem 0}
 .path{display:block;width:100%;min-height:48px;padding:.8rem 0;margin-bottom:1.1rem;border-block:1px solid var(--line);text-decoration:underline;text-underline-offset:4px}.path b{display:inline-block;margin-right:.4rem;font-weight:650;text-decoration:none}
 
-/* Claude guide */
+/* Learn page */
+.segments{display:grid;grid-template-columns:repeat(3,1fr);margin:1.1rem 0 .8rem;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--paper)}
+.segments button{min-height:48px;padding:.3rem;font-size:.9375rem;font-weight:650;text-align:center}.segments button+button{border-left:1.5px solid var(--ink)}
+.segments [aria-pressed=true]{background:var(--ink);color:var(--paper)}.segments :focus-visible{outline-offset:-5px}
+#lessons{border-bottom:1px solid var(--line);margin-bottom:1.2rem}#lessons li{border-top:1px solid var(--line)}
+#lessons button{display:grid;grid-template-columns:1.9rem 1fr auto;align-items:start;gap:0 .4rem;width:100%;padding:1rem 0}
+#lessons span+span{color:var(--quiet);font-size:.9375rem}#lessons b{display:block;font:600 1.3rem/1.2 var(--serif);color:var(--ink);margin-bottom:.25rem}#lessons small{font-size:.875rem;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#checks{list-style:none;padding:0;margin-bottom:1rem}#checks li{position:relative;padding:.5rem 0 .5rem 2rem;border-top:1px solid var(--line);color:var(--quiet);font-size:.9375rem}#checks b{color:var(--ink);font-weight:650}
+#checks li::before{content:"";position:absolute;left:0;top:.62rem;width:18px;height:18px;border:1.5px solid #767676;border-radius:50%}#checks .good::before{background:var(--ink);border-color:var(--ink)}
+#checks .good::after{content:"";position:absolute;left:6.5px;top:.82rem;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;rotate:45deg}
+#result{margin:.8rem 0;font-weight:650}#result:empty{display:none}
+.links{display:flex;gap:1.4rem}dl .place{display:block}
+
+/* Learn: forms, prompts and lists */
 .lede{font-size:1.0625rem;color:var(--quiet)}
-#claude h2{font-size:1.6rem;margin:2.2rem 0 .7rem;padding-top:.8rem;border-top:2px solid var(--ink)}
-#claude p{margin-bottom:.8rem;max-width:42rem}
-#claude .button{max-width:22rem}
+#learn h2{font-size:1.6rem;margin:2.2rem 0 .7rem;padding-top:.8rem;border-top:2px solid var(--ink)}
+#learn p{margin-bottom:.8rem;max-width:42rem}
+#learn .button{max-width:22rem}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .form label{font-weight:650;font-size:.9375rem;min-width:0}.wide{grid-column:1/-1}
 .form :is(textarea,select){display:block;width:100%;min-height:48px;margin-top:.35rem;padding:.65rem .7rem;border:1px solid #767676;border-radius:4px;background:var(--paper);font-weight:400;font-size:1rem;resize:vertical}
-.pick{margin:1rem 0 .5rem}#claude .pick{margin-bottom:.5rem}
 .prompt{border:1px solid var(--ink);border-radius:4px;background:var(--paper);overflow:hidden}
 .prompt pre{font:400 .9375rem/1.5 inherit;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere;padding:.9rem}
 .copy{display:block;width:100%;min-height:48px;background:var(--ink);color:var(--paper);font-weight:650;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem}
 .grid>*{padding:.85rem 0;border-top:1px solid var(--line)}
-.grid h3{font:600 1.3rem/1.2 var(--serif);color:var(--accent)}.grid#claude p,.grid p{margin:.15rem 0 0!important;font-weight:600;font-size:.9375rem}.grid small{color:var(--quiet);font-size:.875rem}
+.grid h3{font:600 1.3rem/1.2 var(--serif);color:var(--accent)}.grid p{margin:.15rem 0 0!important;font-weight:600;font-size:.9375rem}.grid small{color:var(--quiet);font-size:.875rem}
 #apps{grid-template-columns:1fr}
 summary{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:44px;cursor:pointer;list-style:none;color:var(--quiet);font-size:.9375rem}
 summary::-webkit-details-marker{display:none}
 summary b{color:var(--ink);font:600 1.25rem/1.25 var(--serif)}summary::after{content:"+";grid-area:1/2/3/3;font-size:1.6rem;font-weight:400;color:var(--accent)}
 details[open] summary::after{content:"\2212"}details .prompt{margin-top:.7rem}
 .numbered{list-style:decimal;padding-left:1.3rem;margin-bottom:1.1rem}.numbered li{padding:.25rem 0}.numbered li::marker{color:var(--accent);font-weight:650}
-#claude .note a,.inline{color:var(--ink);font-weight:650;text-underline-offset:4px}.inline{display:inline-flex;align-items:center;min-height:44px}
+#learn .note a,.inline{color:var(--ink);font-weight:650;text-underline-offset:4px}.inline{display:inline-flex;align-items:center;min-height:44px}
 .overview .prompt{margin-top:.6rem}
 .switch{display:flex;align-items:center;gap:1.25rem;width:100%;padding:1rem 0;border-top:1px solid var(--line)}
 .switch span{color:var(--quiet);font-size:.9375rem}.switch b{display:block;font-size:1rem;font-weight:650;color:var(--ink)}
@@ -148,7 +160,7 @@ dt{font-weight:650}dd{color:var(--quiet);font-size:.9375rem}.points{color:var(--
 #settings{max-width:42rem;border-top:2px solid var(--ink)}
 @media (min-width:40rem){#list{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:1.5rem}#list .story:not(.lead){grid-column:span 3}.grid{column-gap:1.5rem}#apps{grid-template-columns:1fr 1fr}}
 @media (min-width:48rem){dialog{width:34rem;margin-left:auto}}
-@media (min-width:64rem){#paths{grid-template-columns:repeat(4,minmax(0,1fr))}#list{grid-template-columns:repeat(12,minmax(0,1fr))}#list .story:not(.lead){grid-column:span 4}.lead .open{grid-template-columns:7fr 5fr;gap:1.5rem}#models{grid-template-columns:repeat(4,minmax(0,1fr))}#apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:64rem){#paths{grid-template-columns:repeat(4,minmax(0,1fr))}#list{grid-template-columns:repeat(12,minmax(0,1fr))}#list .story:not(.lead){grid-column:span 4}.lead .open{grid-template-columns:7fr 5fr;gap:1.5rem}#apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (hover:hover){.open:hover h2,.step a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media (max-width:23rem){header p{display:none}}
