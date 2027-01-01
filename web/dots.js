@@ -3,7 +3,7 @@ const REST = 1300, MOST = 900;
 // Everything here is drawn behind the page, so the text is always on top.
 const canvas = document.getElementById('dots'), pen = canvas.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let dots = [], shape = [], word = '', spot = null, half = [0, 0], frame = 0, timer = 0, last = 0;
+let dots = [], shape = [], word = '', spot = null, half = [0, 0], frame = 0, timer = 0, last = 0, light = {x: 0, y: 0, a: 0};
 
 // Points of the word around its own middle, found by drawing it once out of sight.
 function shapeWord() {
@@ -36,13 +36,25 @@ function draw(now) {
   last = now;
   let moving = false;
   pen.clearRect(0, 0, innerWidth, innerHeight);
+  // A soft red spotlight behind the name. It glides after the finger with the name.
+  if (spot) Object.assign(light, light.a < .02 ? spot : {x: light.x + (spot.x - light.x) * pull, y: light.y + (spot.y - light.y) * pull});
+  light.a += ((spot ? 1 : 0) - light.a) * pull;
+  if (light.a > .01) {
+    const reach = Math.max(150, half[0] * 1.3), glow = pen.createRadialGradient(light.x, light.y, 0, light.x, light.y, reach);
+    glow.addColorStop(0, 'rgba(208, 2, 27, .17)');
+    glow.addColorStop(.55, 'rgba(208, 2, 27, .08)');
+    glow.addColorStop(1, 'rgba(208, 2, 27, 0)');
+    pen.globalAlpha = light.a;
+    pen.fillStyle = glow;
+    pen.fillRect(light.x - reach, light.y - reach, reach * 2, reach * 2);
+  }
   dots.forEach((dot, i) => {
     const place = spot && shape[i];
     const x = place ? spot.x + place.x : dot.homeX, y = place ? spot.y + place.y : dot.homeY;
     dot.x += (x - dot.x) * pull;
     dot.y += (y - dot.y) * pull;
     dot.r += ((place ? place.r : 1.2) - dot.r) * pull;
-    dot.a += ((place ? .22 : spot ? 0 : .2) - dot.a) * pull;
+    dot.a += ((place ? .3 : spot ? 0 : .2) - dot.a) * pull;
     if (Math.abs(x - dot.x) + Math.abs(y - dot.y) > .4) moving = true;
     pen.globalAlpha = dot.a;
     pen.fillStyle = dot.red ? '#D0021B' : '#121212';
@@ -51,8 +63,8 @@ function draw(now) {
     pen.fill();
   });
   // While the name shows, the text drops its white ground and the loose dots fade, so only the name is seen behind it.
-  document.documentElement.classList.toggle('naming', Boolean(spot));
-  if (moving) wake();
+  document.documentElement.classList.toggle('naming', Boolean(spot) || light.a > .15);
+  if (moving || !spot && light.a > .01) wake();
 }
 function wake() {
   if (frame) return;
