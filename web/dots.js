@@ -1,9 +1,9 @@
 // Dots spread over the whole page. Where a finger or the cursor goes, they gather into the name of the page, then drift back.
 const REST = 1300, MOST = 900;
-// Two sheets: the small dots always lie behind the page, and only the name comes in front of it.
-const sheets = [document.getElementById('dots'), document.getElementById('word')], [back, front] = sheets.map(sheet => sheet.getContext('2d'));
+// Everything here is drawn behind the page, so the text is always on top.
+const canvas = document.getElementById('dots'), pen = canvas.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let dots = [], shape = [], word = '', spot = null, half = [0, 0], frame = 0, timer = 0, last = 0, veil = {x: 0, y: 0, a: 0};
+let dots = [], shape = [], word = '', spot = null, half = [0, 0], frame = 0, timer = 0, last = 0;
 
 // Points of the word around its own middle, found by drawing it once out of sight.
 function shapeWord() {
@@ -24,11 +24,9 @@ function shapeWord() {
 }
 function spread() {
   const ratio = Math.min(devicePixelRatio, 2), count = Math.max(shape.length, Math.min(MOST, innerWidth * innerHeight / 900));
-  for (const pen of [back, front]) {
-    pen.canvas.width = innerWidth * ratio;
-    pen.canvas.height = innerHeight * ratio;
-    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-  }
+  canvas.width = innerWidth * ratio;
+  canvas.height = innerHeight * ratio;
+  pen.setTransform(ratio, 0, 0, ratio, 0, 0);
   while (dots.length < count) dots.push({x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1.2, a: .2, red: Math.random() < .14});
   for (const dot of dots) { dot.homeX = Math.random() * innerWidth; dot.homeY = Math.random() * innerHeight; }
 }
@@ -37,22 +35,14 @@ function draw(now) {
   const pull = still.matches ? 1 : 1 - Math.exp(-Math.min(50, now - last) / 85);
   last = now;
   let moving = false;
-  for (const pen of [back, front]) pen.clearRect(0, 0, innerWidth, innerHeight);
-  // A white patch behind the name, so it can be read on top of text.
-  if (spot) Object.assign(veil, veil.a < .05 ? spot : {x: veil.x + (spot.x - veil.x) * pull, y: veil.y + (spot.y - veil.y) * pull});
-  veil.a += ((spot ? .93 : 0) - veil.a) * pull;
-  front.globalAlpha = veil.a;
-  front.fillStyle = '#FFFFFF';
-  front.beginPath();
-  front.roundRect(veil.x - half[0] - 12, veil.y - half[1] - 10, half[0] * 2 + 24, half[1] * 2 + 20, 8);
-  front.fill();
+  pen.clearRect(0, 0, innerWidth, innerHeight);
   dots.forEach((dot, i) => {
-    const place = spot && shape[i], pen = place ? front : back;
+    const place = spot && shape[i];
     const x = place ? spot.x + place.x : dot.homeX, y = place ? spot.y + place.y : dot.homeY;
     dot.x += (x - dot.x) * pull;
     dot.y += (y - dot.y) * pull;
     dot.r += ((place ? place.r : 1.2) - dot.r) * pull;
-    dot.a += ((place ? .92 : .2) - dot.a) * pull;
+    dot.a += ((place ? .22 : spot ? 0 : .2) - dot.a) * pull;
     if (Math.abs(x - dot.x) + Math.abs(y - dot.y) > .4) moving = true;
     pen.globalAlpha = dot.a;
     pen.fillStyle = dot.red ? '#D0021B' : '#121212';
@@ -60,7 +50,9 @@ function draw(now) {
     pen.arc(dot.x, dot.y, dot.r, 0, 6.29);
     pen.fill();
   });
-  if (moving || !spot && veil.a > .01) wake();
+  // While the name shows, the text drops its white ground and the loose dots fade, so only the name is seen behind it.
+  document.documentElement.classList.toggle('naming', Boolean(spot));
+  if (moving) wake();
 }
 function wake() {
   if (frame) return;
@@ -81,8 +73,8 @@ export async function showDots(next) {
   if (next === word) return;
   const first = !dots.length;
   word = next;
-  for (const sheet of sheets) sheet.hidden = !word;
-  if (!word) { spot = null; return; }
+  canvas.hidden = !word;
+  if (!word) { spot = null; document.documentElement.classList.remove('naming'); return; }
   await document.fonts.load('800 100px Schibsted', word).catch(() => {});
   if (next !== word) return; // another page was opened while the font loaded
   shapeWord();
