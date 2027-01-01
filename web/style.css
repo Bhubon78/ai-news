@@ -12,9 +12,7 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.012em;text-wrap:pretty;overflow-wrap:anywhere}
 /* The dots and the name they form always lie behind the page. The page colour is on html so the dots show through. */
 html{background:var(--paper)}
-#dots{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-/* Text stands on its own white ground, so no small dot shows between the letters. It steps aside while the pale name shows. */
-html:not(.naming) .page :is(h1,h2,h3,p,li,label,dt,dd,small,summary,.open>div,.tabs,.period button,.status,.quick,.inline,.search,.switch,.language button,footer :is(a,button)){background-color:var(--paper)}
+#dots{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
 .page{max-width:72rem;margin:auto;padding:calc(env(safe-area-inset-top) + .9rem) var(--edge) calc(env(safe-area-inset-bottom) + 6rem)}
 
 header{display:flex;align-items:baseline;gap:.75rem}
